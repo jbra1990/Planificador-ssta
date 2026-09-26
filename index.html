@@ -696,6 +696,15 @@
     background: rgba(255,255,255,.03); color: var(--ink); outline: none; font-size: 16px; transition: border-color .12s, box-shadow .12s;
   }
   .field select { appearance: none; -webkit-appearance: none; }
+  /* iOS Safari da a los input de fecha/hora un ancho mínimo propio e ignora width:100%,
+     así que se salen por la derecha de la pantalla. Quitando la apariencia nativa respetan
+     el ancho; el min-height evita que se aplasten cuando están vacíos (iOS los colapsa). */
+  .field input[type="date"], .field input[type="time"] {
+    -webkit-appearance: none; appearance: none;
+    display: block; min-width: 0; max-width: 100%; min-height: 3.2em;
+  }
+  .frow > * { min-width: 0; }
+  .sheet-b { overflow-x: hidden; }
   .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(53,224,240,.15); }
   .field textarea { resize: vertical; min-height: 70px; }
   /* Campo de contraseña con botón para revelarla: la contraseña de cifrado no se puede
