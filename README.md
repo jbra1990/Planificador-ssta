@@ -19,6 +19,17 @@ Pages — ver más abajo)*
 - Tablero agrupado **por categoría**, y dentro por **prioridad** y **vencimiento más próximo**.
 - Pestaña de completadas, tablero por estatus y análisis con porcentajes por tipo y estatus.
 
+**Plan anual**
+- Matriz con una fila por actividad del programa anual de SST y una columna por mes:
+  se programa cada actividad en sus meses (P) y luego se marca lo ejecutado.
+- Al crear una actividad se elige su frecuencia (mensual, bimestral, trimestral,
+  cuatrimestral, semestral, anual) y sus meses se programan solos; se ajustan a mano.
+- Indicadores: cumplimiento a la fecha (ejecutadas / programadas en los meses ya
+  cerrados, meta 90 %), avance anual, actividades atrasadas y cumplimiento de cada mes.
+- El Planner muestra el **plan del mes** para marcar lo ejecutado sin ir a la matriz.
+- Navegación por años, copia del plan al año siguiente y exportación a CSV para Excel.
+- La vista anterior del tablero por estatus sigue disponible en la misma pantalla.
+
 **Accidentes laborales**
 - Nombre del accidentado, fecha, sede (Matriz / Regional Norte), área y clasificación en
   orden jerárquico: EAI, ETM, EPA, Itinere, En otro centro de trabajo, En desplazamiento,

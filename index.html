@@ -334,6 +334,81 @@
   .tipo-tag { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 650; color: var(--ink-2); }
   .tipo-tag .td { width: 9px; height: 9px; border-radius: 3px; flex: 0 0 auto; }
 
+  /* ---------- Plan anual ----------
+     Matriz de una fila por actividad y una columna por mes, como el formato de
+     "programado / ejecutado" de los planes anuales de SST. */
+  .pl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 6px 2px 15px; }
+  .pl-head .screen-title { margin: 0; }
+  .seg { display: inline-flex; border: 1px solid var(--border-2); border-radius: 10px; overflow: hidden; background: var(--bg-2); }
+  .seg button { border: none; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 700; padding: 9px 13px; white-space: nowrap; }
+  .seg button + button { border-left: 1px solid var(--border-2); }
+  .seg button.on { background: rgba(53,224,240,.14); color: var(--cyan); }
+  .pl-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; }
+  .pl-bar .chip { flex: 1 1 200px; }
+  .pl-year { display: inline-flex; align-items: center; gap: 8px; }
+  .pl-year span { font-family: var(--mono); font-size: 17px; font-weight: 800; min-width: 52px; text-align: center; }
+  .pl-year .mini-btn { font-size: 16px; line-height: 1; padding: 6px 11px; }
+  .pl-hint { font-size: 12.5px; color: var(--muted); margin: 0 2px 10px; }
+  .pl-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r); background: var(--card); box-shadow: var(--sheen), var(--lift); }
+  .pl-tabla { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 760px; }
+  .pl-tabla th, .pl-tabla td { padding: 6px 3px; text-align: center; border-bottom: 1px solid var(--border); }
+  .pl-tabla thead th { font-family: var(--mono); font-size: 10.5px; font-weight: 800; letter-spacing: .06em; color: var(--muted); padding: 10px 3px; }
+  .pl-tabla th.mes-hoy { color: var(--cyan); background: rgba(53,224,240,.07); }
+  .pl-tabla td.mes-hoy { background: rgba(53,224,240,.05); }
+  /* la columna de la actividad queda fija al desplazar los meses en el celular */
+  .pl-tabla th:first-child, .pl-tabla td:first-child { position: sticky; left: 0; z-index: 1; background: var(--card); text-align: left; padding-left: 12px; width: 220px; min-width: 170px; border-right: 1px solid var(--border); }
+  .pl-tabla thead th:first-child { padding-left: 14px; }
+  @media (max-width: 620px) {
+    .pl-tabla { min-width: 0; }
+    .pl-tabla th:first-child, .pl-tabla td:first-child { width: 128px; min-width: 128px; max-width: 128px; padding-left: 9px; }
+    .pl-tabla .pl-grupo td { width: auto; max-width: none; }
+    .pl-act .n { font-size: 12.5px; }
+    .pl-c { width: 28px; height: 28px; }
+    .pl-tabla th, .pl-tabla td { padding: 5px 2px; }
+  }
+  .pl-grupo td { background: var(--bg-2) !important; font-family: var(--mono); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); text-align: left; padding: 8px 12px; }
+  .pl-tabla .pl-grupo td { position: static; }
+  /* el nombre de la categoría acompaña al desplazar los meses, igual que la columna fija */
+  .pl-grupo .gl { display: inline-block; position: sticky; left: 12px; }
+  .pl-grupo .gd { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 8px; vertical-align: 0; }
+  .pl-act { cursor: pointer; border-left: 3px solid var(--cc, var(--blue)); }
+  .pl-act .n { font-size: 13px; font-weight: 650; color: var(--ink); line-height: 1.3; }
+  .pl-act .r { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .pl-act:hover .n { color: var(--cyan); }
+  .pl-c { width: 30px; height: 30px; border-radius: 8px; border: 1px dashed var(--border-2); background: transparent; color: var(--faint);
+          font-family: var(--mono); font-size: 12px; font-weight: 800; display: inline-grid; place-items: center; padding: 0; }
+  .pl-c:hover { border-color: var(--cyan); }
+  .pl-c.p  { border: 1.5px solid var(--blue); color: #9DB8FF; background: rgba(78,126,244,.10); }
+  .pl-c.hoy { border: 1.5px solid var(--st-proc); color: var(--st-proc); background: rgba(251,191,36,.12); }
+  .pl-c.atr { border: 1.5px solid var(--st-late); color: var(--st-late); background: rgba(251,110,133,.16); }
+  .pl-c.e  { border: 1.5px solid var(--st-plan); color: #04140b; background: var(--st-plan); }
+  .pl-c.x  { border: 1.5px dashed var(--st-plan); color: var(--st-plan); background: rgba(52,211,153,.08); }
+  .pl-pct { font-family: var(--mono); font-size: 12px; font-weight: 800; color: var(--ink-2); min-width: 44px; }
+  .pl-pct.ok { color: var(--st-plan); } .pl-pct.warn { color: var(--st-proc); } .pl-pct.crit { color: var(--st-late); }
+  .pl-tabla tfoot td { font-family: var(--mono); font-size: 11px; font-weight: 800; border-bottom: none; padding: 10px 2px; }
+  .pl-tabla tfoot td:first-child { font-family: var(--sans); font-size: 12px; color: var(--ink-2); }
+  .pl-leyenda { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 12px 2px 4px; font-size: 12px; color: var(--muted); }
+  .pl-leyenda span { display: inline-flex; align-items: center; gap: 7px; }
+  .pl-leyenda .pl-c { font-style: normal; width: 22px; height: 22px; font-size: 10px; border-radius: 6px; cursor: default; }
+  /* selector de meses del formulario */
+  .pl-meses { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+  .pl-meses button { border: 1px solid var(--border-2); background: rgba(255,255,255,.03); color: var(--muted); border-radius: 9px; padding: 9px 0; font-family: var(--mono); font-size: 11.5px; font-weight: 800; }
+  .pl-meses button.on { border-color: var(--blue); background: rgba(78,126,244,.18); color: #C9D8FF; }
+  /* "Plan del mes" en el Planner */
+  .pl-mes { margin-bottom: 15px; }
+  .pl-mes .panel-h { align-items: center; }
+  .plm-row { display: flex; align-items: center; gap: 11px; padding: 9px 0; }
+  .plm-row + .plm-row { border-top: 1px solid var(--border); }
+  .plm-row .tx { flex: 1; min-width: 0; }
+  .plm-row .n { font-size: 13.5px; font-weight: 650; }
+  .plm-row .m { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .plm-row.hecha .n { color: var(--muted); text-decoration: line-through; }
+  .plm-chk { width: 30px; height: 30px; border-radius: 8px; border: 1.5px solid var(--border-2); background: transparent; color: transparent; display: grid; place-items: center; flex: 0 0 auto; }
+  .plm-chk svg { width: 16px; height: 16px; }
+  .plm-chk.on { background: var(--st-plan); border-color: var(--st-plan); color: #04140b; }
+  .plm-bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; margin: 2px 0 6px; }
+  .plm-bar span { display: block; height: 100%; background: var(--st-plan); border-radius: 99px; }
+
   /* ---------- Kanban ---------- */
   .kanban { display: grid; grid-auto-flow: column; grid-auto-columns: 82%; gap: 13px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
   @media (min-width: 720px) { .kanban { grid-auto-columns: minmax(240px, 1fr); } }
@@ -796,7 +871,7 @@
       <button class="snav" data-tab="proyectos">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.9" y="7.3" width="18.2" height="12.9" rx="2.4"/><path d="M8.7 7.3V5.5a2 2 0 0 1 2-2h2.6a2 2 0 0 1 2 2v1.8"/><path d="M2.9 12.5h18.2"/></svg><span>Proyectos</span><span class="nav-badge" id="sbProyBadge">0</span></button>
       <button class="snav" data-tab="board">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="3.8" width="7.2" height="6.9" rx="1.8"/><rect x="13.4" y="3.8" width="7.2" height="6.9" rx="1.8"/><rect x="3.4" y="13.5" width="7.2" height="6.9" rx="1.8"/><rect x="13.4" y="13.5" width="7.2" height="6.9" rx="1.8"/></svg><span>Tablero</span></button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="4.6" width="17.2" height="16" rx="2.6"/><path d="M3.4 9.6h17.2M8.2 2.8v3.6M15.8 2.8v3.6"/><path d="M7.6 13.4h2M11 13.4h2M14.4 13.4h2M7.6 16.8h2M11 16.8h2"/></svg><span>Plan anual</span><span class="nav-badge" id="sbPlanBadge">0</span></button>
       <button class="snav" data-tab="analisis">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 20.4h17.6"/><path d="M6.6 20.4v-7.7"/><path d="M12 20.4V5.3"/><path d="M17.4 20.4V9.6"/></svg><span>Análisis</span></button>
       <button class="snav" data-tab="ajustes">
@@ -834,6 +909,13 @@
       </div>
 
       <div class="kpirow" id="kpis"></div>
+
+      <div class="panel pl-mes" id="plMes" hidden>
+        <div class="panel-h"><h3 id="plMesTit">Plan anual · este mes</h3><button class="mini-btn" id="plMesVer">Ver plan anual</button></div>
+        <div class="plm-bar"><span id="plMesBar" style="width:0%"></span></div>
+        <div class="panel-sub" id="plMesSub"></div>
+        <div id="plMesList"></div>
+      </div>
 
       <div class="toolbar">
         <div class="search">
@@ -948,8 +1030,40 @@
 
     <!-- ============ TABLERO ============ -->
     <section class="screen" id="s-board" hidden>
-      <h2 class="screen-title">Tablero <span class="dim">por estatus</span></h2>
-      <div class="kanban" id="kanban"></div>
+      <div class="pl-head">
+        <h2 class="screen-title" id="plTitulo">Plan anual <span class="dim" id="plCount"></span></h2>
+        <div class="seg" id="plVista" role="tablist" aria-label="Vista">
+          <button class="on" data-plvista="plan">Plan anual</button>
+          <button data-plvista="estatus">Por estatus</button>
+        </div>
+      </div>
+      <div id="plWrap">
+        <div class="kpirow" id="plKpis"></div>
+        <div class="pl-bar">
+          <div class="pl-year">
+            <button class="mini-btn" id="plPrev" aria-label="Año anterior">‹</button>
+            <span id="plAnio"></span>
+            <button class="mini-btn" id="plNext" aria-label="Año siguiente">›</button>
+          </div>
+          <div class="seg" id="plModo" aria-label="Qué hace tocar un mes">
+            <button class="on" data-plmodo="prog">Programar</button>
+            <button data-plmodo="ejec">Marcar ejecutado</button>
+          </div>
+          <div class="chip"><select id="plFCat" aria-label="Categoría"><option value="">Todas las categorías</option></select></div>
+        </div>
+        <p class="pl-hint" id="plHint"></p>
+        <div id="plCuerpo"></div>
+        <div class="pl-leyenda">
+          <span><i class="pl-c p">P</i>Programada</span>
+          <span><i class="pl-c hoy">P</i>Programada este mes</span>
+          <span><i class="pl-c e">✓</i>Ejecutada</span>
+          <span><i class="pl-c atr">!</i>Atrasada</span>
+          <span><i class="pl-c x">✓</i>Ejecutada sin programar</span>
+        </div>
+      </div>
+      <div id="kbWrap" hidden>
+        <div class="kanban" id="kanban"></div>
+      </div>
     </section>
 
     <!-- ============ ANÁLISIS ============ -->
@@ -1096,6 +1210,19 @@
         </button>
       </div>
       <div class="set-group">
+        <h4>Plan anual</h4>
+        <button class="set-row" id="setPlanCSV" style="width:100%;text-align:left">
+          <span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg></span>
+          <span class="st"><span class="t">Exportar plan anual (CSV)</span><span class="d">Programado y ejecutado por mes, con el cumplimiento de cada actividad</span></span>
+          <span class="chev">›</span>
+        </button>
+        <button class="set-row" id="setPlanCopiar" style="width:100%;text-align:left">
+          <span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></span>
+          <span class="st"><span class="t">Copiar el plan al año siguiente</span><span class="d">Repite las actividades y sus meses programados, sin lo ejecutado</span></span>
+          <span class="chev">›</span>
+        </button>
+      </div>
+      <div class="set-group">
         <h4>Tablero</h4>
         <button class="set-row danger" id="setClear" style="width:100%;text-align:left">
           <span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14"/></svg></span>
@@ -1127,8 +1254,8 @@
     <button class="navbtn" data-tab="proyectos">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.9" y="7.3" width="18.2" height="12.9" rx="2.4"/><path d="M8.7 7.3V5.5a2 2 0 0 1 2-2h2.6a2 2 0 0 1 2 2v1.8"/><path d="M2.9 12.5h18.2"/></svg><span>Proyectos</span></button>
     <button class="navbtn" data-tab="board">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="3.8" width="7.2" height="6.9" rx="1.8"/><rect x="13.4" y="3.8" width="7.2" height="6.9" rx="1.8"/><rect x="3.4" y="13.5" width="7.2" height="6.9" rx="1.8"/><rect x="13.4" y="13.5" width="7.2" height="6.9" rx="1.8"/></svg>
-      <span class="nl">Tablero</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="4.6" width="17.2" height="16" rx="2.6"/><path d="M3.4 9.6h17.2M8.2 2.8v3.6M15.8 2.8v3.6"/><path d="M7.6 13.4h2M11 13.4h2M14.4 13.4h2M7.6 16.8h2M11 16.8h2"/></svg>
+      <span class="nl">Plan anual</span>
     </button>
     <button class="navbtn" data-tab="analisis">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 20.4h17.6"/><path d="M6.6 20.4v-7.7"/><path d="M12 20.4V5.3"/><path d="M17.4 20.4V9.6"/></svg>
@@ -1323,6 +1450,49 @@
   </div>
 </aside>
 
+<!-- Sheet: actividad del plan anual -->
+<aside class="sheet" id="plsheet" role="dialog" aria-modal="true" aria-labelledby="plsheetTitle">
+  <div class="grab"></div>
+  <div class="sheet-h">
+    <h2 id="plsheetTitle">Nueva actividad del plan</h2>
+    <button class="x" id="plcloseSheet" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="sheet-b">
+    <div class="field" id="plw_act">
+      <label for="pl_act">Actividad <span class="req">*</span></label>
+      <input type="text" id="pl_act" placeholder="Ej. Inspección de extintores" />
+      <div class="err">Describe la actividad.</div>
+    </div>
+    <div class="field"><label for="pl_cat">Categoría</label><select id="pl_cat"></select></div>
+    <div class="field"><label for="pl_resp">Responsable</label>
+      <input type="text" id="pl_resp" placeholder="Ej. Jairo Bravo" /></div>
+    <div class="frow">
+      <div class="field"><label for="pl_frec">Frecuencia</label>
+        <select id="pl_frec">
+          <option value="mensual">Mensual</option>
+          <option value="bimestral">Bimestral</option>
+          <option value="trimestral">Trimestral</option>
+          <option value="cuatrimestral">Cuatrimestral</option>
+          <option value="semestral">Semestral</option>
+          <option value="anual">Anual (una vez)</option>
+          <option value="personalizada">Personalizada</option>
+        </select></div>
+      <div class="field"><label for="pl_ini">Desde</label><select id="pl_ini"></select></div>
+    </div>
+    <div class="field">
+      <label>Meses programados <span id="plMesesCount" class="sub-counter"></span></label>
+      <div class="pl-meses" id="plMesesSel"></div>
+      <div class="hint">La frecuencia marca los meses sola; toca un mes para ajustarlo a mano.</div>
+    </div>
+    <div class="field"><label for="pl_notas">Notas</label>
+      <textarea id="pl_notas" placeholder="Alcance, meta, requisito legal que cubre…"></textarea></div>
+  </div>
+  <div class="sheet-f">
+    <button class="btn del" id="pldelBtn" style="display:none">Eliminar</button>
+    <button class="btn primary" id="plsaveBtn">Guardar</button>
+  </div>
+</aside>
+
 <input type="file" id="evFile" accept="image/*" multiple hidden />
 <input type="file" id="evPdfFile" accept="application/pdf" multiple hidden />
 <datalist id="programasList"></datalist>
@@ -1425,9 +1595,9 @@
   var AVA = ["#4E7EF4","#35E0F0","#A78BFA","#34D399","#FBBF24","#FB6E85","#38BDF8"];
   var PRI_META = { "Alta":{lab:"ALTA",col:"#FB6E85"}, "Media":{lab:"MEDIA",col:"#FBBF24"}, "Baja":{lab:"BAJA",col:"#94A3B8"} };
 
-  var state = { items: [], accidentes: [], proyectos: [], tombs: {}, tab: "planner", search: "", fTipo: "", fEstatus: "", fPrioridad: "",
+  var state = { items: [], accidentes: [], proyectos: [], plan: [], tombs: {}, tab: "planner", search: "", fTipo: "", fEstatus: "", fPrioridad: "",
                 accFTipo: "", accFSede: "", accFEstado: "", proyAbierto: null, proyFEstado: "", proyFArea: "", proyFPrioridad: "",
-                proyAgrupado: false };
+                proyAgrupado: false, planAnio: new Date().getFullYear(), planVista: "plan", planModo: "prog", planFCat: "" };
   var editingId = null;
 
   function el(id){ return document.getElementById(id); }
@@ -1469,7 +1639,7 @@
   // Cada registro lleva updatedAt y los borrados dejan una "lápida" (tombs), para que la
   // sincronización pueda fusionar cambios hechos en distintos dispositivos sin perder nada.
   var TOMB_KEY="sst_tombs_v1";
-  var snapItems={}, snapAcc={}, snapProy={};
+  var snapItems={}, snapAcc={}, snapProy={}, snapPlan={};
   function snapOf(it){ var c={},k; for(k in it) if(k!=="updatedAt") c[k]=it[k]; return JSON.stringify(c); }
   function reconcile(arr, snap){
     var now=Date.now(), seen={};
@@ -1893,7 +2063,8 @@
 
   function actualizarFab(){
     var f=el("fab"); if(!f) return;
-    var etiqueta = state.tab!=="proyectos" ? "Nueva actividad"
+    var etiqueta = (state.tab==="board" && state.planVista==="plan") ? "Nueva actividad del plan anual"
+                 : state.tab!=="proyectos" ? "Nueva actividad"
                  : state.proyAbierto ? "Añadir etapa al proyecto" : "Nuevo proyecto";
     f.setAttribute("aria-label", etiqueta);
     f.setAttribute("title", etiqueta);
@@ -1916,6 +2087,7 @@
 
   function render(){
     renderAlert(); renderKPIs(); renderCards(); renderCompleted(); renderKanban(); renderAnalytics(); renderAccidentes(); renderProyectos();
+    renderPlan(); renderPlanMes();
   }
 
   function setTab(t){
@@ -1924,6 +2096,7 @@
     Array.prototype.forEach.call(document.querySelectorAll(".navbtn, .snav"),function(b){ b.classList.toggle("active", b.getAttribute("data-tab")===t); });
     el("fab").hidden=!(t==="planner"||t==="board"||t==="proyectos");
     actualizarFab();
+    if(t==="board") requestAnimationFrame(planIrAlMesActual);
     window.scrollTo({top:0,behavior:"smooth"});
   }
 
@@ -2028,7 +2201,7 @@
     return '"'+v.replace(/"/g,'""')+'"';
   }
   function stamp(){ var d=new Date(); return d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2); }
-  function backupPayload(){ return { _sst:3, actividades:state.items, accidentes:state.accidentes, proyectos:state.proyectos, feriadosExtra:ferExtra }; }
+  function backupPayload(){ return { _sst:4, actividades:state.items, accidentes:state.accidentes, proyectos:state.proyectos, plan:state.plan, feriadosExtra:ferExtra }; }
   function exportJSON(){ download("tablero-seguridad-"+stamp()+".json", JSON.stringify(backupPayload(),null,2), "application/json", "Respaldo JSON exportado"); }
   function exportCSV(){
     var cols=["actividad","tipo","estatus","prioridad","responsable","fecha","cierre","cumplimiento","involucrados","notas"];
@@ -2052,25 +2225,29 @@
     .catch(function(){ alert("No se pudo cifrar."); });
   }
   function applyImported(data){
-    var arr, accs=null, proys=null, fex=null;
+    var arr, accs=null, proys=null, plan=null, fex=null;
     if(Array.isArray(data)){ arr=data; }                                  // respaldo antiguo (solo actividades)
     else if(data && Array.isArray(data.actividades)){
-      arr=data.actividades; accs=data.accidentes||[]; proys=data.proyectos||[]; fex=data.feriadosExtra||null;
+      arr=data.actividades; accs=data.accidentes||[]; proys=data.proyectos||[];
+      plan=Array.isArray(data.plan)?data.plan:null; fex=data.feriadosExtra||null;
     }
     else { alert("El archivo no contiene datos válidos."); return; }
     arr.forEach(function(it){ if(!it.id) it.id=uid(); });
     if(accs) accs.forEach(function(a){ if(!a.id) a.id=uid(); });
     if(proys) proys.forEach(function(pr){ if(!pr.id) pr.id=uid(); if(!pr.etapas) pr.etapas=[]; });
-    var resumen=arr.length+" actividad(es)"+(accs?" y "+accs.length+" accidente(s)":"")+(proys&&proys.length?" y "+proys.length+" proyecto(s)":"");
+    if(plan) plan.forEach(function(it){ if(!it.id) it.id=uid(); planNorm(it); });
+    var resumen=arr.length+" actividad(es)"+(accs?" y "+accs.length+" accidente(s)":"")+(proys&&proys.length?" y "+proys.length+" proyecto(s)":"")+
+      (plan&&plan.length?" y "+plan.length+" actividad(es) del plan anual":"");
     if(confirm("¿Reemplazar los datos con "+resumen+"?\n\nAceptar = reemplazar · Cancelar = combinar")){
-      state.items=arr; if(accs) state.accidentes=accs; if(proys) state.proyectos=proys;
+      state.items=arr; if(accs) state.accidentes=accs; if(proys) state.proyectos=proys; if(plan) state.plan=plan;
     } else {
       var by={}; state.items.forEach(function(i){by[i.id]=1;}); arr.forEach(function(i){ if(!by[i.id]) state.items.push(i); });
       if(accs){ var ba={}; state.accidentes.forEach(function(a){ba[a.id]=1;}); accs.forEach(function(a){ if(!ba[a.id]) state.accidentes.push(a); }); }
       if(proys){ var bp={}; state.proyectos.forEach(function(x){bp[x.id]=1;}); proys.forEach(function(x){ if(!bp[x.id]) state.proyectos.push(x); }); }
+      if(plan){ var bl={}; state.plan.forEach(function(x){bl[x.id]=1;}); plan.forEach(function(x){ if(!bl[x.id]) state.plan.push(x); }); }
     }
     if(fex && fex.length){ fex.forEach(function(d){ if(ferExtra.indexOf(d)<0) ferExtra.push(d); }); saveFeriadosExtra(); updateSetFeriadosSub(); }
-    save(); saveAcc(); saveProyectos(); render(); toast("Datos importados");
+    save(); saveAcc(); saveProyectos(); savePlan(); render(); toast("Datos importados");
   }
   function importFile(file){
     var r=new FileReader();
@@ -2088,8 +2265,297 @@
     r.readAsText(file);
   }
 
+  // ================= PLAN ANUAL =================
+  // Una fila por actividad con los meses en que está programada (prog) y la fecha en que
+  // se ejecutó cada mes (ejec). El indicador es el de los planes anuales de SST:
+  // ejecutadas / programadas, sobre los meses ya cerrados para no castigar el mes en curso.
+  var MESES_CORTO=["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"];
+  var PLAN_CATS=[
+    { name:"Capacitación", color:"#3987e5" },
+    { name:"Inspección", color:"#199e70" },
+    { name:"Simulacro y emergencias", color:"#d95926" },
+    { name:"Vigilancia de la salud", color:"#d55181" },
+    { name:"Medición de riesgos", color:"#c98500" },
+    { name:"EPP", color:"#35E0F0" },
+    { name:"Comité y reuniones", color:"#9085e9" },
+    { name:"Auditoría", color:"#2f9e44" },
+    { name:"Documentación y legal", color:"#94A3B8" },
+    { name:"Otro", color:"#B7C1D6" }
+  ];
+  var PLAN_META=90;
+  var VACIO12=function(v){ var a=[]; for(var i=0;i<12;i++) a.push(v); return a; };
+  function planCat(n){ for(var i=0;i<PLAN_CATS.length;i++) if(PLAN_CATS[i].name===n) return PLAN_CATS[i]; return PLAN_CATS[PLAN_CATS.length-1]; }
+  function planNorm(it){
+    var i;
+    if(!Array.isArray(it.prog)||it.prog.length!==12){ var p=VACIO12(false); for(i=0;i<12;i++) p[i]=!!(it.prog&&it.prog[i]); it.prog=p; }
+    if(!Array.isArray(it.ejec)||it.ejec.length!==12){ var e=VACIO12(""); for(i=0;i<12;i++) e[i]=(it.ejec&&it.ejec[i])||""; it.ejec=e; }
+    if(!it.anio) it.anio=new Date().getFullYear();
+    return it;
+  }
+  function loadPlan(){
+    try{ state.plan=JSON.parse(localStorage.getItem(PLAN_KEY))||[]; }catch(e){ state.plan=[]; }
+    if(!Array.isArray(state.plan)) state.plan=[];
+    state.plan.forEach(planNorm);
+    if(primeSnapshot(state.plan, snapPlan)) savePlan();
+  }
+  function savePlan(){
+    reconcile(state.plan, snapPlan); saveTombs();
+    try{ localStorage.setItem(PLAN_KEY, JSON.stringify(state.plan)); }catch(e){ avisarEspacio(e); }
+    syncSoon();
+  }
+  function planById(id){ for(var i=0;i<state.plan.length;i++) if(state.plan[i].id===id) return state.plan[i]; return null; }
+  function planDelAnio(anio){ return state.plan.filter(function(it){ return it.anio===anio; }); }
+  // Estado de una celda: "" sin programar, p programada, hoy programada este mes,
+  // atr atrasada (mes cerrado sin ejecutar), e ejecutada, x ejecutada sin programar.
+  function planCelda(it,m){
+    var h=new Date(), y=h.getFullYear(), mm=h.getMonth(), p=it.prog[m];
+    if(it.ejec[m]) return p?"e":"x";
+    if(!p) return "";
+    if(it.anio<y || (it.anio===y && m<mm)) return "atr";
+    if(it.anio===y && m===mm) return "hoy";
+    return "p";
+  }
+  function planMetricas(lista, anio){
+    var h=new Date(), y=h.getFullYear(), mm=h.getMonth();
+    var r={ actividades:lista.length, prog:0, ejecProg:0, venc:0, vencHechas:0, atrasadas:0, extra:0,
+            mesProg:VACIO12(0), mesHecho:VACIO12(0) };
+    lista.forEach(function(it){
+      for(var m=0;m<12;m++){
+        var e=!!it.ejec[m];
+        if(!it.prog[m]){ if(e) r.extra++; continue; }
+        r.prog++; r.mesProg[m]++;
+        if(e){ r.ejecProg++; r.mesHecho[m]++; }
+        if(anio<y || (anio===y && m<mm)){ r.venc++; if(e) r.vencHechas++; else r.atrasadas++; }
+      }
+    });
+    r.cumplimiento = r.venc ? Math.round(r.vencHechas*100/r.venc) : null;
+    r.avance = r.prog ? Math.round(r.ejecProg*100/r.prog) : 0;
+    return r;
+  }
+  function pctCls(p){ return p===null||p===undefined ? "" : (p>=PLAN_META ? "ok" : (p>=70 ? "warn" : "crit")); }
+  function kpiHTML(cls,label,val,foot){
+    return '<div class="kpi '+cls+'"><div class="kl">'+label+'</div><div class="kv tabnum">'+val+'</div>'+
+      '<div class="kfoot"><span style="color:var(--muted);font-size:12px">'+foot+'</span></div></div>';
+  }
+  function planOrden(a,b){
+    var ca=PLAN_CATS.indexOf(planCat(a.categoria)), cb=PLAN_CATS.indexOf(planCat(b.categoria));
+    if(ca!==cb) return ca-cb;
+    return (a.actividad||"").localeCompare(b.actividad||"");
+  }
+  var CELDA_TXT={ "":"sin programar", p:"programada", hoy:"programada este mes", atr:"atrasada", e:"ejecutada", x:"ejecutada sin programar" };
+  function renderPlan(){
+    var anio=state.planAnio, h=new Date(), y=h.getFullYear(), mm=h.getMonth(), esActual=(anio===y);
+    var verPlan=(state.planVista==="plan");
+    el("plWrap").hidden=!verPlan; el("kbWrap").hidden=verPlan;
+    el("plTitulo").firstChild.nodeValue = verPlan ? "Plan anual " : "Tablero por estatus ";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-plvista]"),function(b){ b.classList.toggle("on", b.getAttribute("data-plvista")===state.planVista); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-plmodo]"),function(b){ b.classList.toggle("on", b.getAttribute("data-plmodo")===state.planModo); });
+    el("plAnio").textContent=anio;
+
+    // la insignia del menú cuenta las atrasadas del año en curso, sin importar el año que se mire
+    var atrHoy=planMetricas(planDelAnio(y), y).atrasadas, bd=el("sbPlanBadge");
+    if(bd){ bd.textContent=atrHoy; bd.classList.toggle("show", atrHoy>0); }
+
+    var todas=planDelAnio(anio), fc=state.planFCat;
+    var rows=todas.filter(function(it){ return !fc || planCat(it.categoria).name===fc; }).sort(planOrden);
+    var met=planMetricas(rows, anio), cu=met.cumplimiento;
+    el("plCount").textContent = verPlan ? "("+rows.length+")" : "";
+    el("plHint").textContent = state.planModo==="prog"
+      ? "Programar: toca un mes para programar o quitar la actividad ese mes. Toca el nombre para editarla."
+      : "Marcar ejecutado: toca un mes para registrar que la actividad se hizo (o quitar la marca).";
+    el("plKpis").innerHTML=
+      kpiHTML("accent","Actividades",met.actividades, met.prog+" programadas en el año")+
+      kpiHTML("done","Cumplimiento a la fecha", cu===null?"—":cu+"%", cu===null?"aún sin meses cerrados":"meta "+PLAN_META+"% · meses cerrados")+
+      kpiHTML("proc","Avance anual", met.avance+"%", met.ejecProg+" de "+met.prog+" ejecutadas")+
+      kpiHTML("late","Atrasadas", met.atrasadas, met.atrasadas?"programadas sin ejecutar":"al día");
+
+    if(!rows.length){
+      var previo=planDelAnio(anio-1).length;
+      el("plCuerpo").innerHTML='<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="4.6" width="17.2" height="16" rx="2.6"/><path d="M3.4 9.6h17.2M8.2 2.8v3.6M15.8 2.8v3.6"/></svg>'+
+        '<h3>'+(todas.length?"Sin actividades en esta categoría":"Aún no hay plan para "+anio)+'</h3>'+
+        '<div>'+(todas.length?"Cambia el filtro de categoría para ver el resto.":"Toca el botón + para añadir la primera actividad: eliges su frecuencia y sus meses se programan solos.")+'</div>'+
+        (!todas.length && previo ? '<button class="btn" style="margin-top:14px" id="plCopiarPrev">Copiar el plan de '+(anio-1)+' ('+previo+' actividades)</button>' : '')+
+      '</div>';
+      return;
+    }
+    var hoyCls=function(m){ return esActual&&m===mm ? "mes-hoy" : ""; };
+    var head='<thead><tr><th>Actividad</th>'+MESES_CORTO.map(function(n,m){ return '<th class="'+hoyCls(m)+'">'+n+'</th>'; }).join("")+'<th>Ejec.</th></tr></thead>';
+    var body="", ultima=null;
+    rows.forEach(function(it){
+      var c=planCat(it.categoria);
+      if(c.name!==ultima){ body+='<tr class="pl-grupo"><td colspan="14"><span class="gl"><span class="gd" style="background:'+c.color+'"></span>'+esc(c.name)+'</span></td></tr>'; ultima=c.name; }
+      var mi=planMetricas([it], anio);
+      body+='<tr><td class="pl-act" data-pledit="'+it.id+'" style="--cc:'+c.color+'"><div class="n">'+esc(it.actividad)+'</div>'+
+        (it.responsable?'<div class="r">'+esc(it.responsable)+'</div>':'')+'</td>';
+      for(var m=0;m<12;m++){
+        var st=planCelda(it,m), txt=(st==="e"||st==="x")?"✓":(st==="atr"?"!":(st?"P":"·"));
+        var tit=MESES_CORTO[m]+": "+CELDA_TXT[st]+(it.ejec[m]?" ("+fmtD(it.ejec[m])+")":"");
+        body+='<td class="'+hoyCls(m)+'"><button class="pl-c '+st+'" data-plcell="'+it.id+'|'+m+'" title="'+esc(tit)+'" aria-label="'+esc(it.actividad+" — "+tit)+'">'+txt+'</button></td>';
+      }
+      body+='<td><span class="pl-pct '+pctCls(mi.cumplimiento)+'">'+mi.ejecProg+'/'+mi.prog+'</span></td></tr>';
+    });
+    var foot='<tfoot><tr><td>Cumplimiento del mes</td>'+met.mesProg.map(function(n,m){
+      if(!n) return '<td class="'+hoyCls(m)+'"><span class="pl-pct">—</span></td>';
+      var p=Math.round(met.mesHecho[m]*100/n), cerrado=(anio<y || (esActual && m<mm));
+      return '<td class="'+hoyCls(m)+'"><span class="pl-pct '+(cerrado?pctCls(p):"")+'">'+p+'%</span></td>';
+    }).join("")+'<td><span class="pl-pct">'+met.avance+'%</span></td></tr></tfoot>';
+    // al redibujar (p. ej. tras tocar un mes) se conserva el desplazamiento horizontal,
+    // para no devolver al usuario a enero en cada toque desde el celular
+    var antes=el("plCuerpo").querySelector(".pl-scroll"), mismoAnio=(el("plCuerpo").getAttribute("data-anio")===String(anio));
+    var sl=(antes && mismoAnio) ? antes.scrollLeft : 0;
+    el("plCuerpo").innerHTML='<div class="pl-scroll"><table class="pl-tabla">'+head+'<tbody>'+body+'</tbody>'+foot+'</table></div>';
+    el("plCuerpo").setAttribute("data-anio", anio);
+    if(sl) el("plCuerpo").querySelector(".pl-scroll").scrollLeft=sl; else planIrAlMesActual();
+  }
+  // Lleva la tabla al mes en curso cuando todavía está al inicio y no cabe entera.
+  function planIrAlMesActual(){
+    var s=el("plCuerpo").querySelector(".pl-scroll"); if(!s || s.scrollLeft>0) return;
+    var th=s.querySelector("th.mes-hoy"), primera=s.querySelector("th");
+    if(!th || !primera.offsetWidth) return;                       // pantalla oculta: se hace al mostrarla
+    s.scrollLeft=Math.max(0, th.offsetLeft - primera.offsetWidth - th.offsetWidth*2);
+  }
+  // Panel del Planner con lo programado para el mes en curso, para marcarlo sin ir a la matriz.
+  function renderPlanMes(){
+    var h=new Date(), y=h.getFullYear(), mm=h.getMonth(), box=el("plMes");
+    var lista=planDelAnio(y).filter(function(it){ return it.prog[mm] || it.ejec[mm]; });
+    if(!lista.length){ box.hidden=true; return; }
+    box.hidden=false;
+    var prog=lista.filter(function(it){ return it.prog[mm]; });
+    var hechas=prog.filter(function(it){ return !!it.ejec[mm]; }).length;
+    el("plMesTit").textContent="Plan anual · "+MESES[mm]+" "+y;
+    el("plMesSub").textContent=hechas+" de "+prog.length+" actividades programadas ejecutadas este mes";
+    el("plMesBar").style.width=(prog.length?Math.round(hechas*100/prog.length):0)+"%";
+    lista.sort(function(a,b){ var x=a.ejec[mm]?1:0, z=b.ejec[mm]?1:0; return x!==z ? x-z : planOrden(a,b); });
+    var LIM=8, resto=lista.length-LIM;
+    el("plMesList").innerHTML=lista.slice(0,LIM).map(function(it){
+      var c=planCat(it.categoria), on=!!it.ejec[mm];
+      return '<div class="plm-row'+(on?" hecha":"")+'">'+
+        '<button class="plm-chk'+(on?" on":"")+'" data-plmes="'+it.id+'" aria-pressed="'+on+'" aria-label="'+(on?"Quitar ejecutada: ":"Marcar ejecutada: ")+esc(it.actividad)+'">'+CHECK+'</button>'+
+        '<div class="tx"><div class="n">'+esc(it.actividad)+'</div><div class="m"><span class="tipo-tag"><span class="td" style="background:'+c.color+'"></span>'+esc(c.name)+'</span>'+
+        (it.responsable?' · '+esc(it.responsable):'')+(!it.prog[mm]?' · sin programar':'')+'</div></div></div>';
+    }).join("")+(resto>0?'<div class="plm-row"><div class="tx m">y '+resto+' más en el plan anual</div></div>':'');
+  }
+  function planFechaEjec(anio,m){
+    var h=new Date();
+    return (h.getFullYear()===anio && h.getMonth()===m) ? todayISO() : anio+"-"+("0"+(m+1)).slice(-2)+"-01";
+  }
+  function planToggleCelda(id,m){
+    var it=planById(id); if(!it) return;
+    if(state.planModo==="prog"){ it.prog[m]=!it.prog[m]; it.frecuencia="personalizada"; }
+    else it.ejec[m]=it.ejec[m] ? "" : planFechaEjec(it.anio,m);
+    savePlan(); renderPlan(); renderPlanMes();
+  }
+  function planToggleMes(id){
+    var it=planById(id), mm=new Date().getMonth(); if(!it) return;
+    it.ejec[mm]=it.ejec[mm] ? "" : todayISO();
+    savePlan(); renderPlan(); renderPlanMes();
+    toast(it.ejec[mm] ? "Marcada como ejecutada ✓" : "Marca de ejecución quitada");
+  }
+
+  function llenarSelectsPlan(){
+    var op=function(v,t){ return '<option value="'+esc(v)+'">'+esc(t||v)+'</option>'; };
+    el("pl_cat").innerHTML=PLAN_CATS.map(function(c){ return op(c.name); }).join("");
+    el("plFCat").innerHTML=op("","Todas las categorías")+PLAN_CATS.map(function(c){ return op(c.name); }).join("");
+    el("pl_ini").innerHTML=MESES.map(function(n,m){ return op(String(m), n.charAt(0).toUpperCase()+n.slice(1)); }).join("");
+  }
+
+  // ---- formulario ----
+  var editingPlan=null, plMesesForm=VACIO12(false);
+  function mesesDeFrecuencia(frec, ini){
+    var paso={ mensual:1, bimestral:2, trimestral:3, cuatrimestral:4, semestral:6, anual:12 }[frec];
+    if(!paso) return null;
+    var out=VACIO12(false);
+    for(var m=ini;m<12;m+=paso) out[m]=true;
+    return out;
+  }
+  function pintarMesesForm(){
+    el("plMesesSel").innerHTML=MESES_CORTO.map(function(n,m){
+      return '<button type="button" class="'+(plMesesForm[m]?"on":"")+'" data-plmesform="'+m+'" aria-pressed="'+!!plMesesForm[m]+'">'+n+'</button>';
+    }).join("");
+    el("plMesesCount").textContent="("+plMesesForm.filter(Boolean).length+")";
+  }
+  function aplicarFrecuencia(){
+    var r=mesesDeFrecuencia(el("pl_frec").value, +el("pl_ini").value);
+    if(r){ plMesesForm=r; pintarMesesForm(); }
+  }
+  function openPlan(it){
+    editingPlan=it?it.id:null;
+    var h=new Date();
+    el("plsheetTitle").textContent=it?"Editar actividad del plan "+it.anio:"Nueva actividad · plan "+state.planAnio;
+    el("pl_act").value=it?it.actividad:"";
+    el("pl_cat").value=it?planCat(it.categoria).name:(state.planFCat||PLAN_CATS[0].name);
+    el("pl_resp").value=it?(it.responsable||""):"";
+    el("pl_frec").value=it?(it.frecuencia||"personalizada"):"mensual";
+    var primero=it?it.prog.indexOf(true):-1;
+    var ini=it ? (primero>=0?primero:0) : (state.planAnio===h.getFullYear()?h.getMonth():0);
+    el("pl_ini").value=String(ini);
+    el("pl_notas").value=it?(it.notas||""):"";
+    plMesesForm=it ? it.prog.slice() : mesesDeFrecuencia("mensual", ini);
+    pintarMesesForm();
+    el("pldelBtn").style.display=it?"":"none";
+    el("plw_act").classList.remove("invalid");
+    el("overlay").classList.add("open"); el("plsheet").classList.add("open");
+    setTimeout(function(){ el("pl_act").focus(); },80);
+  }
+  function closePlan(){ el("plsheet").classList.remove("open"); if(!document.querySelector(".sheet.open")) el("overlay").classList.remove("open"); editingPlan=null; }
+  function savePlanForm(){
+    var act=el("pl_act").value.trim();
+    if(!act){ el("plw_act").classList.add("invalid"); el("pl_act").focus(); return; }
+    if(!plMesesForm.some(Boolean) && !confirm("No marcaste ningún mes. ¿Guardar la actividad sin programar?")) return;
+    var datos={ actividad:act, categoria:el("pl_cat").value, responsable:el("pl_resp").value.trim(),
+      frecuencia:el("pl_frec").value, prog:plMesesForm.slice(), notas:el("pl_notas").value.trim() };
+    if(editingPlan){
+      var it=planById(editingPlan); if(it){ for(var k in datos) it[k]=datos[k]; }
+      toast("Actividad del plan actualizada");
+    } else {
+      datos.id=uid(); datos.anio=state.planAnio; datos.ejec=VACIO12("");
+      state.plan.push(datos); toast("Añadida al plan "+state.planAnio);
+    }
+    savePlan(); renderPlan(); renderPlanMes(); closePlan();
+  }
+  function delPlan(){
+    if(!editingPlan) return;
+    var it=planById(editingPlan);
+    if(!confirm("¿Eliminar «"+(it?it.actividad:"")+"» del plan anual? No se puede deshacer.")) return;
+    var id=editingPlan;
+    state.plan=state.plan.filter(function(x){ return x.id!==id; });
+    savePlan(); renderPlan(); renderPlanMes(); closePlan(); toast("Actividad eliminada del plan");
+  }
+  function copiarPlan(desde, hacia){
+    var origen=planDelAnio(desde).sort(planOrden);
+    if(!origen.length){ alert("El plan "+desde+" no tiene actividades para copiar."); return; }
+    var yaHay=planDelAnio(hacia).length;
+    if(!confirm("Se copiarán "+origen.length+" actividades del plan "+desde+" al "+hacia+", con sus meses programados y sin lo ejecutado."+
+      (yaHay?"\n\nEl plan "+hacia+" ya tiene "+yaHay+" actividades: las copiadas se añaden junto a ellas.":""))) return;
+    origen.forEach(function(it){
+      state.plan.push({ id:uid(), anio:hacia, actividad:it.actividad, categoria:it.categoria, responsable:it.responsable||"",
+        frecuencia:it.frecuencia||"personalizada", prog:it.prog.slice(), ejec:VACIO12(""), notas:it.notas||"" });
+    });
+    state.planAnio=hacia; savePlan(); renderPlan(); renderPlanMes();
+    toast(origen.length+" actividades copiadas al plan "+hacia);
+  }
+  function exportPlanCSV(){
+    var anio=state.planAnio, lista=planDelAnio(anio).sort(planOrden);
+    if(!lista.length){ alert("El plan "+anio+" no tiene actividades. Cambia de año en la pantalla Plan anual si querías exportar otro."); return; }
+    var head=["Año","Categoría","Actividad","Responsable","Frecuencia"].concat(MESES_CORTO).concat(["Programadas","Ejecutadas","Cumplimiento a la fecha (%)","Notas"]);
+    var lines=[head.map(csvQ).join(",")];
+    lista.forEach(function(it){
+      var mi=planMetricas([it],anio);
+      var meses=MESES_CORTO.map(function(n,m){ var st=planCelda(it,m);
+        return st==="e"?"E":st==="x"?"E (sin programar)":st==="atr"?"P (atrasada)":(st==="p"||st==="hoy")?"P":""; });
+      lines.push([anio, planCat(it.categoria).name, it.actividad, it.responsable, it.frecuencia].concat(meses)
+        .concat([mi.prog, mi.ejecProg, mi.cumplimiento===null?"":mi.cumplimiento, it.notas]).map(csvQ).join(","));
+    });
+    var met=planMetricas(lista, anio);
+    lines.push("");
+    lines.push(["Cumplimiento del plan a la fecha (%)", met.cumplimiento===null?"":met.cumplimiento].map(csvQ).join(","));
+    lines.push(["Avance anual (%)", met.avance].map(csvQ).join(","));
+    lines.push(["Meta (%)", PLAN_META].map(csvQ).join(","));
+    download("plan-anual-sst-"+anio+".csv", "﻿"+lines.join("\r\n"), "text/csv;charset=utf-8", "Plan anual "+anio+" exportado");
+  }
+
   // ================= ACCIDENTES =================
-  var ACC_KEY="sst_accidentes_v1", FER_KEY="sst_feriados_extra_v1", PROY_KEY="sst_proyectos_v1";
+  var ACC_KEY="sst_accidentes_v1", FER_KEY="sst_feriados_extra_v1", PROY_KEY="sst_proyectos_v1", PLAN_KEY="sst_plan_anual_v1";
   // Orden jerárquico (de mayor a menor severidad)
   // El orden es jerárquico y define la prioridad con que se muestran y ordenan.
   var ACC_TIPOS=[
@@ -3441,25 +3907,28 @@
     var items=mergeById(state.items, remote&&remote.actividades, tombs);
     var accs =mergeById(state.accidentes, remote&&remote.accidentes, tombs);
     var proys=mergeById(state.proyectos, remote&&remote.proyectos, tombs);
+    var plan =mergeById(state.plan, remote&&remote.plan, tombs).map(planNorm);
     var fex=(ferExtra||[]).slice();
     ((remote&&remote.feriadosExtra)||[]).forEach(function(d){ if(fex.indexOf(d)<0) fex.push(d); });
 
     var changed = JSON.stringify(items)!==JSON.stringify(state.items)
                || JSON.stringify(accs)!==JSON.stringify(state.accidentes)
                || JSON.stringify(proys)!==JSON.stringify(state.proyectos)
+               || JSON.stringify(plan)!==JSON.stringify(state.plan)
                || JSON.stringify(fex)!==JSON.stringify(ferExtra);
-    state.items=items; state.accidentes=accs; state.proyectos=proys; state.tombs=tombs;
+    state.items=items; state.accidentes=accs; state.proyectos=proys; state.plan=plan; state.tombs=tombs;
     if(fex.length!==ferExtra.length){ ferExtra=fex; saveFeriadosExtra(); updateSetFeriadosSub(); }
 
     // reflejar en disco sin volver a marcar todo como modificado
-    primeSnapshot(state.items, snapItems); primeSnapshot(state.accidentes, snapAcc); primeSnapshot(state.proyectos, snapProy); saveTombs();
+    primeSnapshot(state.items, snapItems); primeSnapshot(state.accidentes, snapAcc); primeSnapshot(state.proyectos, snapProy); primeSnapshot(state.plan, snapPlan); saveTombs();
+    try{ localStorage.setItem(PLAN_KEY, JSON.stringify(state.plan)); }catch(e){}
     try{ localStorage.setItem(STORE_KEY, JSON.stringify(state.items)); }catch(e){}
     try{ localStorage.setItem(ACC_KEY, JSON.stringify(state.accidentes)); }catch(e){}
     try{ localStorage.setItem(PROY_KEY, JSON.stringify(state.proyectos)); }catch(e){}
     return changed;
   }
   function localDoc(){
-    return { v:4, actividades:state.items, accidentes:state.accidentes, proyectos:state.proyectos,
+    return { v:5, actividades:state.items, accidentes:state.accidentes, proyectos:state.proyectos, plan:state.plan,
              tombs:state.tombs, feriadosExtra:ferExtra, savedAt:Date.now() };
   }
 
@@ -3788,10 +4257,41 @@
     el("fab").addEventListener("click",function(){
       if(state.tab==="proyectos"){
         if(state.proyAbierto) openEtapa(state.proyAbierto,null); else openProy(null);
-      } else openSheet(null);
+      } else if(state.tab==="board" && state.planVista==="plan") openPlan(null);
+      else openSheet(null);
     });
     el("closeSheet").addEventListener("click",closeSheet);
-    el("overlay").addEventListener("click",function(){ closeSheet(); closeAcc(); closeSyncSheet(); });
+    el("overlay").addEventListener("click",function(){ closeSheet(); closeAcc(); closeSyncSheet(); closePlan(); });
+
+    // --- plan anual ---
+    el("s-board").addEventListener("click",function(e){
+      var t;
+      if((t=e.target.closest("[data-plvista]"))){ state.planVista=t.getAttribute("data-plvista"); renderPlan(); actualizarFab(); return; }
+      if((t=e.target.closest("[data-plmodo]"))){ state.planModo=t.getAttribute("data-plmodo"); renderPlan(); return; }
+      if((t=e.target.closest("[data-plcell]"))){ var pc=t.getAttribute("data-plcell").split("|"); planToggleCelda(pc[0], +pc[1]); return; }
+      if((t=e.target.closest("[data-pledit]"))){ var it=planById(t.getAttribute("data-pledit")); if(it) openPlan(it); return; }
+      if(e.target.closest("#plCopiarPrev")){ copiarPlan(state.planAnio-1, state.planAnio); return; }
+      if(e.target.closest("#plPrev")){ state.planAnio--; renderPlan(); return; }
+      if(e.target.closest("#plNext")){ state.planAnio++; renderPlan(); return; }
+    });
+    el("plFCat").addEventListener("change",function(e){ state.planFCat=e.target.value; renderPlan(); });
+    el("plMes").addEventListener("click",function(e){
+      var t=e.target.closest("[data-plmes]"); if(t){ planToggleMes(t.getAttribute("data-plmes")); return; }
+      if(e.target.closest("#plMesVer")){ state.planVista="plan"; state.planAnio=new Date().getFullYear(); setTab("board"); renderPlan(); }
+    });
+    el("plMesesSel").addEventListener("click",function(e){
+      var t=e.target.closest("[data-plmesform]"); if(!t) return;
+      var m=+t.getAttribute("data-plmesform"); plMesesForm[m]=!plMesesForm[m];
+      el("pl_frec").value="personalizada"; pintarMesesForm();
+    });
+    el("pl_frec").addEventListener("change",aplicarFrecuencia);
+    el("pl_ini").addEventListener("change",aplicarFrecuencia);
+    el("pl_act").addEventListener("input",function(){ el("plw_act").classList.remove("invalid"); });
+    el("plcloseSheet").addEventListener("click",closePlan);
+    el("plsaveBtn").addEventListener("click",savePlanForm);
+    el("pldelBtn").addEventListener("click",delPlan);
+    el("setPlanCSV").addEventListener("click",exportPlanCSV);
+    el("setPlanCopiar").addEventListener("click",function(){ copiarPlan(state.planAnio, state.planAnio+1); });
 
     // --- accidentes ---
     el("accNewBtn").addEventListener("click",function(){ openAcc(null); });
@@ -3882,7 +4382,7 @@
         setTab("planner"); renderCards(); renderKanban();
       }
     });
-    document.addEventListener("keydown",function(e){ if(e.key==="Escape"){ closeSheet(); closeAcc(); closeSyncSheet(); closeNav(); cerrarPDFViewer(); } });
+    document.addEventListener("keydown",function(e){ if(e.key==="Escape"){ closeSheet(); closeAcc(); closeSyncSheet(); closePlan(); closeNav(); cerrarPDFViewer(); } });
 
     window.addEventListener("storage",function(e){
       if(e.key===STORE_KEY){
@@ -3891,6 +4391,9 @@
       } else if(e.key===ACC_KEY){
         try{ state.accidentes=e.newValue?JSON.parse(e.newValue):[]; }catch(_){ return; }
         snapAcc={}; primeSnapshot(state.accidentes, snapAcc);
+      } else if(e.key===PLAN_KEY){
+        try{ state.plan=e.newValue?JSON.parse(e.newValue):[]; }catch(_){ return; }
+        state.plan.forEach(planNorm); snapPlan={}; primeSnapshot(state.plan, snapPlan);
       } else if(e.key===TOMB_KEY){
         loadTombs(); return;
       } else if(e.key===FER_KEY){
@@ -3902,8 +4405,8 @@
     bindAccSwipe();
   }
 
-  initSelects(); loadFeriadosExtra(); loadTombs(); load(); loadAcc(); loadProyectos(); loadSyncCfg();
-  llenarSelectsProyecto();
+  initSelects(); loadFeriadosExtra(); loadTombs(); load(); loadAcc(); loadProyectos(); loadPlan(); loadSyncCfg();
+  llenarSelectsProyecto(); llenarSelectsPlan();
   bind(); bindGestos(); updateSetFeriadosSub(); render(); setTab("planner");
   renderSyncUI(); startSyncLoop(); if(syncOn()) syncNow(true);
 
