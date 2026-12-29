@@ -3146,6 +3146,60 @@
       ] },
   ];
 
+  // Proyectos que se añaden solos al abrir la app (sin botón), una vez por dispositivo.
+  // Llevan id fijo y una fecha de edición fija (ts) anterior a cualquier cambio del
+  // usuario: así, si se edita o se borra en un dispositivo, al sincronizar gana esa
+  // edición o ese borrado frente a la copia recién sembrada en otro.
+  function etapasSemilla(prefijo, nombres){
+    return nombres.map(function(n,i){ return { id:prefijo+'-e'+(i+1), nombre:n, responsable:'', fechaCump:'', estado:'Pendiente', fechaCierre:'', notas:'', evidencias:[] }; });
+  }
+  var TAREAS_CABINA=['Completar project charter','Revisar a quién se le carga el proyecto','Dar seguimiento del proyecto'];
+  var SEMILLAS_AUTO=[
+    { marca:'sst_semilla_cabinas_viola_v1', ts:Date.UTC(2026,11,29), proyectos:[
+      { id:'cab-viola2', nombre:'Cabina Viola 2', descripcion:'', responsable:'', sede:'', area:'', programa:'Cabinas Viola',
+        prioridad:'Media', presupuesto:null, presupuestoNota:'', fechaInicio:'', fechaFin:'', estado:'Planificado',
+        etapas:etapasSemilla('cab-viola2', TAREAS_CABINA) },
+      { id:'cab-viola3', nombre:'Cabina Viola 3', descripcion:'', responsable:'', sede:'', area:'', programa:'Cabinas Viola',
+        prioridad:'Media', presupuesto:null, presupuestoNota:'', fechaInicio:'', fechaFin:'', estado:'Planificado',
+        etapas:etapasSemilla('cab-viola3', TAREAS_CABINA) }
+    ] },
+    { marca:'sst_semilla_contraincendio_v1', ts:Date.UTC(2026,11,29), proyectos:[
+      { id:'det-riesgo-alto', nombre:'Sistema de detección para áreas de riesgo alto (incluye áreas de tableros)',
+        descripcion:'Se presentaron 2 propuestas de sistema de detección: una para áreas de tableros y otra para áreas de proceso. Se aprobó avanzar con el sistema. Falta definir con Luis Lopez y Richard Toro cuál de las opciones, considerando la automatización requerida y el tipo de tablero necesario.',
+        responsable:'Luis Lopez', sede:'', area:'', programa:'Protección contra incendios',
+        prioridad:'Alta', presupuesto:null, presupuestoNota:'', fechaInicio:'', fechaFin:'', estado:'Planificado',
+        etapas:[
+          { id:'det-riesgo-alto-e1', nombre:'Definir la opción con Luis Lopez y Richard Toro', responsable:'Luis Lopez, Richard Toro', fechaCump:'', estado:'Pendiente', fechaCierre:'',
+            notas:'Elegir entre las 2 propuestas (áreas de tableros / áreas de proceso) considerando la automatización requerida y el tipo de tablero necesario.', evidencias:[] },
+          { id:'det-riesgo-alto-e2', nombre:'Dar seguimiento del proyecto', responsable:'', fechaCump:'', estado:'Pendiente', fechaCierre:'', notas:'', evidencias:[] }
+        ] },
+      { id:'ing-contraincendio-matriz', nombre:'Levantamiento de ingeniería del sistema contra incendio y de detección de toda la Matriz',
+        descripcion:'Requerimiento de los bomberos; es limitante para el permiso 2027. Hay propuestas de 2 proveedores. Luis Lopez y Jose Cedeño deben confirmar si se avanza con un proveedor externo o si se contrata personal.',
+        responsable:'Luis Lopez', sede:'Matriz', area:'', programa:'Protección contra incendios',
+        prioridad:'Alta', presupuesto:null, presupuestoNota:'Propuestas de 2 proveedores por comparar.', fechaInicio:'', fechaFin:'', estado:'Planificado',
+        etapas:[
+          { id:'ing-contraincendio-matriz-e1', nombre:'Confirmar si se avanza con proveedor externo o se contrata personal', responsable:'Luis Lopez, Jose Cedeño', fechaCump:'', estado:'Pendiente', fechaCierre:'',
+            notas:'Decidir con base en las propuestas de los 2 proveedores. Limitante para el permiso de bomberos 2027.', evidencias:[] },
+          { id:'ing-contraincendio-matriz-e2', nombre:'Dar seguimiento del proyecto', responsable:'', fechaCump:'', estado:'Pendiente', fechaCierre:'', notas:'', evidencias:[] }
+        ] }
+    ] }
+  ];
+  function sembrarAutomatico(){
+    var norm=function(s){ return String(s||'').trim().toLowerCase(); }, cambio=false;
+    SEMILLAS_AUTO.forEach(function(s){
+      try{ if(localStorage.getItem(s.marca)) return; }catch(e){ return; }
+      s.proyectos.forEach(function(pr){
+        // no se duplica si ya existe (por id o por nombre) ni se revive si se borró
+        if(proyById(pr.id) || state.tombs[pr.id]) return;
+        if(state.proyectos.some(function(x){ return norm(x.nombre)===norm(pr.nombre); })) return;
+        var copia=JSON.parse(JSON.stringify(pr)); copia.updatedAt=s.ts;
+        state.proyectos.push(copia); snapProy[copia.id]=snapOf(copia); cambio=true;
+      });
+      try{ localStorage.setItem(s.marca, String(Date.now())); }catch(e){}
+    });
+    if(cambio){ try{ localStorage.setItem(PROY_KEY, JSON.stringify(state.proyectos)); }catch(e){ avisarEspacio(e); } }
+  }
+
   function loadProyectos(){
     try{ state.proyectos=JSON.parse(localStorage.getItem(PROY_KEY))||[]; }catch(e){ state.proyectos=[]; }
     if(!state.proyectos) state.proyectos=[];
@@ -4405,7 +4459,7 @@
     bindAccSwipe();
   }
 
-  initSelects(); loadFeriadosExtra(); loadTombs(); load(); loadAcc(); loadProyectos(); loadPlan(); loadSyncCfg();
+  initSelects(); loadFeriadosExtra(); loadTombs(); load(); loadAcc(); loadProyectos(); sembrarAutomatico(); loadPlan(); loadSyncCfg();
   llenarSelectsProyecto(); llenarSelectsPlan();
   bind(); bindGestos(); updateSetFeriadosSub(); render(); setTab("planner");
   renderSyncUI(); startSyncLoop(); if(syncOn()) syncNow(true);
