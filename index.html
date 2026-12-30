@@ -1050,6 +1050,7 @@
             <button data-plmodo="ejec">Marcar ejecutado</button>
           </div>
           <div class="chip"><select id="plFCat" aria-label="Categoría"><option value="">Todas las categorías</option></select></div>
+          <button class="mini-btn" id="plImportar" title="Cargar el plan y las acciones correctivas desde un archivo .xlsx o .csv">⇪ Importar Excel</button>
         </div>
         <p class="pl-hint" id="plHint"></p>
         <div id="plCuerpo"></div>
@@ -1214,6 +1215,11 @@
         <button class="set-row" id="setPlanCSV" style="width:100%;text-align:left">
           <span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg></span>
           <span class="st"><span class="t">Exportar plan anual (CSV)</span><span class="d">Programado y ejecutado por mes, con el cumplimiento de cada actividad</span></span>
+          <span class="chev">›</span>
+        </button>
+        <button class="set-row" id="setPlanImportar" style="width:100%;text-align:left">
+          <span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span>
+          <span class="st"><span class="t">Importar plan desde Excel o CSV</span><span class="d">Actividades por mes y acciones correctivas; se lee en este dispositivo, sin subir el archivo</span></span>
           <span class="chev">›</span>
         </button>
         <button class="set-row" id="setPlanCopiar" style="width:100%;text-align:left">
@@ -1570,6 +1576,7 @@
 </aside>
 
 <input type="file" id="importFile" accept="application/json" style="display:none" />
+<input type="file" id="planImportFile" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" style="display:none" />
 <div class="toast" id="toast"></div>
 
 <script>
@@ -2552,6 +2559,303 @@
     lines.push(["Avance anual (%)", met.avance].map(csvQ).join(","));
     lines.push(["Meta (%)", PLAN_META].map(csvQ).join(","));
     download("plan-anual-sst-"+anio+".csv", "﻿"+lines.join("\r\n"), "text/csv;charset=utf-8", "Plan anual "+anio+" exportado");
+  }
+
+  // ================= IMPORTAR PLAN DESDE EXCEL O CSV =================
+  // Lee el archivo en el propio dispositivo: nada se sube a ningún servidor ni queda en el
+  // código del sitio. Acepta el .xlsx del plan anual (hojas "Programa …", "Acciones
+  // correctivas" y "Eventos …") o un CSV con columnas Actividad y meses ENE…DIC.
+  // El .xlsx es un zip: se lee su índice y se descomprime cada parte con
+  // DecompressionStream, que traen Safari 16.4+, Chrome y Edge, sin librerías externas.
+  function impNorm(s){
+    return String(s==null?"":s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+  }
+  function impXmlDec(s){
+    return String(s).replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g,function(m,c){
+      if(c==="amp") return "&"; if(c==="lt") return "<"; if(c==="gt") return ">"; if(c==="quot") return '"'; if(c==="apos") return "'";
+      return String.fromCodePoint(c.charAt(1)==="x"?parseInt(c.slice(2),16):parseInt(c.slice(1),10));
+    });
+  }
+  function impAttrs(tag){
+    var o={}, re=/([\w:]+)\s*=\s*"([^"]*)"/g, m;
+    while((m=re.exec(tag))) o[m[1]]=impXmlDec(m[2]);
+    return o;
+  }
+  async function impLeerZip(buf){
+    var u=new Uint8Array(buf), dv=new DataView(buf), eocd=-1, i;
+    for(i=u.length-22;i>=Math.max(0,u.length-66000);i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
+    if(eocd<0) throw new Error("no es un archivo Excel (.xlsx) válido");
+    var n=dv.getUint16(eocd+10,true), p=dv.getUint32(eocd+16,true), files={};
+    for(i=0;i<n;i++){
+      if(dv.getUint32(p,true)!==0x02014b50) break;
+      var metodo=dv.getUint16(p+10,true), comp=dv.getUint32(p+20,true),
+          ln=dv.getUint16(p+28,true), lx=dv.getUint16(p+30,true), lc=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true);
+      var nombre=new TextDecoder().decode(u.subarray(p+46,p+46+ln));
+      files[nombre]={ metodo:metodo, off:off, comp:comp };
+      p+=46+ln+lx+lc;
+    }
+    return async function(nombre){
+      var f=files[nombre]; if(!f) return null;
+      var ini=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true);
+      var datos=u.subarray(ini,ini+f.comp);
+      if(f.metodo!==0){
+        if(typeof DecompressionStream==="undefined") throw new Error("este navegador no puede abrir .xlsx; guárdalo como CSV e impórtalo así");
+        var st=new Blob([datos]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        datos=new Uint8Array(await new Response(st).arrayBuffer());
+      }
+      return new TextDecoder().decode(datos);
+    };
+  }
+  function impColNum(ref){ var s=ref.replace(/[0-9]/g,""), n=0; for(var i=0;i<s.length;i++) n=n*26+(s.charCodeAt(i)-64); return n-1; }
+  // Devuelve [{nombre, filas:[[valores]]}] con el valor guardado de cada celda (también el
+  // resultado de las fórmulas) y las fechas como número de serie de Excel.
+  async function impLeerXlsx(buf){
+    var leer=await impLeerZip(buf);
+    var wb=await leer("xl/workbook.xml"); if(!wb) throw new Error("no se encontró el libro dentro del archivo");
+    var rels=(await leer("xl/_rels/workbook.xml.rels"))||"", destino={}, m, re;
+    re=/<Relationship\b[^>]*>/g; while((m=re.exec(rels))){ var a=impAttrs(m[0]); destino[a.Id]=a.Target; }
+    var ss=[], sst=(await leer("xl/sharedStrings.xml"))||"";
+    re=/<si>([\s\S]*?)<\/si>/g;
+    while((m=re.exec(sst))){
+      var txt="", r2=/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g, t, sinFon=m[1].replace(/<rPh\b[\s\S]*?<\/rPh>/g,"");
+      while((t=r2.exec(sinFon))) txt+=impXmlDec(t[1]);
+      ss.push(txt);
+    }
+    var hojas=[]; re=/<sheet\b[^>]*>/g;
+    while((m=re.exec(wb))){
+      var at=impAttrs(m[0]), tg=destino[at["r:id"]]; if(!tg) continue;
+      var ruta=tg.charAt(0)==="/" ? tg.slice(1) : "xl/"+tg.replace(/^\.\//,"");
+      var xml=await leer(ruta); if(!xml) continue;
+      var filas=[], rc=/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g, c;
+      while((c=rc.exec(xml))){
+        var ca=impAttrs(c[1]); if(!ca.r) continue;
+        var dentro=c[2]||"", val=null, v=/<v>([\s\S]*?)<\/v>/.exec(dentro);
+        if(ca.t==="s"){ if(v) val=ss[+v[1]]; }
+        else if(ca.t==="inlineStr"){ var is="", ri=/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g, q; while((q=ri.exec(dentro))) is+=impXmlDec(q[1]); val=is; }
+        else if(ca.t==="str"||ca.t==="e"){ if(v) val=impXmlDec(v[1]); }
+        else if(ca.t==="b"){ if(v) val=v[1]==="1"; }
+        else if(v){ var num=parseFloat(v[1]); val=isNaN(num)?impXmlDec(v[1]):num; }
+        if(val===null||val==="") continue;
+        var fi=parseInt(ca.r.replace(/[A-Z]/g,""),10)-1, co=impColNum(ca.r);
+        (filas[fi]||(filas[fi]=[]))[co]=val;
+      }
+      for(var k=0;k<filas.length;k++) if(!filas[k]) filas[k]=[];
+      hojas.push({ nombre:at.name||"", filas:filas });
+    }
+    return hojas;
+  }
+  function impLeerCSV(texto){
+    texto=String(texto).replace(/^\uFEFF/,"");
+    var prim=texto.split(/\r?\n/)[0]||"", sep=(prim.split(";").length>prim.split(",").length)?";":",";
+    var filas=[], fila=[], campo="", comillas=false;
+    for(var i=0;i<texto.length;i++){
+      var ch=texto.charAt(i);
+      if(comillas){
+        if(ch==='"'){ if(texto.charAt(i+1)==='"'){ campo+='"'; i++; } else comillas=false; }
+        else campo+=ch;
+      } else if(ch==='"') comillas=true;
+      else if(ch===sep){ fila.push(campo); campo=""; }
+      else if(ch==="\n"||ch==="\r"){ if(ch==="\r"&&texto.charAt(i+1)==="\n") i++; fila.push(campo); filas.push(fila); fila=[]; campo=""; }
+      else campo+=ch;
+    }
+    if(campo!==""||fila.length){ fila.push(campo); filas.push(fila); }
+    return [{ nombre:"CSV", filas:filas }];
+  }
+  // Busca la fila de encabezados en las primeras 15 filas: la primera que cumple la prueba.
+  function impEncabezado(filas, prueba){
+    for(var i=0;i<Math.min(15,filas.length);i++){
+      var h=(filas[i]||[]).map(impNorm);
+      if(prueba(h)) return { fila:i, h:h };
+    }
+    return null;
+  }
+  function impCol(h, opciones){
+    for(var j=0;j<opciones.length;j++){
+      for(var i=0;i<h.length;i++){ if(h[i] && h[i].indexOf(opciones[j])===0) return i; }
+    }
+    return -1;
+  }
+  var IMP_MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  function impColsMes(h){
+    var out=[]; for(var m=0;m<12;m++) out.push(-1);
+    h.forEach(function(x,i){
+      if(!x || x.length>11) return;
+      var k=IMP_MESES.indexOf(x.slice(0,3)); if(k<0 && x.slice(0,3)==="set") k=8;
+      if(k>=0 && out[k]<0) out[k]=i;
+    });
+    return out;
+  }
+  function impFecha(v){
+    if(v==null||v==="") return "";
+    if(typeof v==="number" && v>20000 && v<80000){ return new Date(Date.UTC(1899,11,30)+Math.round(v)*86400000).toISOString().slice(0,10); }
+    var s=String(v).trim(), m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s); if(m) return m[0];
+    m=/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(s);
+    if(m) return m[3]+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[1]).slice(-2);
+    return "";
+  }
+  function impTxt(f,i){ if(i<0) return ""; var v=f[i]; return v==null?"":String(v).trim(); }
+  function impCategoria(eje, actividad){
+    var e=impNorm(eje), a=impNorm(actividad), i;
+    for(i=0;i<PLAN_CATS.length;i++) if(impNorm(PLAN_CATS[i].name)===e) return PLAN_CATS[i].name;
+    if(/auditor/.test(a)) return "Auditoría";
+    var reglas=[[/capacit|induccion|comunicac|charla/,"Capacitación"],[/inspecc|observac/,"Inspección"],
+      [/emergenc|incendi|simulacro|brigad/,"Simulacro y emergencias"],[/salud|medic[oa]s? ocup|examen/,"Vigilancia de la salud"],
+      [/riesgo|iper|medicion/,"Medición de riesgos"],[/\bepp\b|proteccion personal/,"EPP"],
+      [/comite|reunion|particip/,"Comité y reuniones"],[/legal|document|requisito/,"Documentación y legal"],[/auditor/,"Auditoría"]];
+    for(i=0;i<reglas.length;i++) if(reglas[i][0].test(e)) return reglas[i][1];
+    for(i=0;i<reglas.length;i++) if(reglas[i][0].test(a)) return reglas[i][1];
+    return "Otro";
+  }
+  var IMP_FRECS=["mensual","bimestral","trimestral","cuatrimestral","semestral","anual"];
+  // Arma el resultado sin tocar los datos todavía, para mostrar el resumen y pedir confirmación.
+  function impAnalizar(hojas, anioPorDefecto){
+    var res={ anio:anioPorDefecto, plan:[], eventos:{}, acciones:[] };
+    hojas.forEach(function(hj){
+      var f=hj.filas;
+      // ---- Plan anual: Actividad + al menos 6 meses ----
+      var enc=impEncabezado(f,function(h){ return h.some(function(x){ return x&&x.indexOf("actividad")===0; }) && impColsMes(h).filter(function(x){ return x>=0; }).length>=6; });
+      if(enc){
+        var ya=/20\d\d/.exec(hj.nombre) || (function(){ for(var r=0;r<enc.fila;r++){ var t=/20\d\d/.exec((f[r]||[]).join(" ")); if(t) return t; } return null; })();
+        var h=enc.h, cMes=impColsMes(h), cAnio=impCol(h,["ano","anio"]);
+        var cAct=impCol(h,["actividad"]), cEje=impCol(h,["eje","categoria"]), cResp=impCol(h,["responsable"]),
+            cFrec=impCol(h,["frecuencia"]), cInd=impCol(h,["indicador"]), cMeta=impCol(h,["meta"]),
+            cOri=impCol(h,["origen","referencia"]), cRec=impCol(h,["recursos"]), cObs=impCol(h,["observaciones","notas"]);
+        if(ya) res.anio=+ya[0];
+        for(var r=enc.fila+1;r<f.length;r++){
+          var fi=f[r]||[], act=impTxt(fi,cAct);
+          if(!act || /^total/i.test(act)) continue;
+          var prog=VACIO12(false), ejec=VACIO12(false), alguno=false;
+          for(var m=0;m<12;m++){
+            var v=impNorm(impTxt(fi,cMes[m])).toUpperCase();
+            if(!v) continue;
+            if(/^(E|X|✓|SI)(?=$|[\s(])/.test(v) && v.indexOf("SIN PROGRAMAR")<0){ prog[m]=true; ejec[m]=true; }
+            else if(v.indexOf("SIN PROGRAMAR")>=0){ ejec[m]=true; }
+            else if(/^(P|N)(?=$|[\s(])/.test(v)){ prog[m]=true; }
+            else continue;
+            alguno=true;
+          }
+          var eje=impTxt(fi,cEje), frec=impNorm(impTxt(fi,cFrec));
+          var notas=[[(cEje>=0&&h[cEje].indexOf("eje")===0)?"Eje":"",eje],["Indicador",impTxt(fi,cInd)],["Meta",impTxt(fi,cMeta)],["Origen",impTxt(fi,cOri)],["Recursos",impTxt(fi,cRec)]]
+            .filter(function(x){ return x[0] && x[1] && x[1]!=="—"; }).map(function(x){ return x[0]+": "+x[1]; }).join(" · ");
+          var obs=impTxt(fi,cObs); if(obs) notas=notas?notas+"\n"+obs:obs;
+          var filaAnio=cAnio>=0 ? parseInt(impTxt(fi,cAnio),10) : NaN;
+          res.plan.push({ anio:isNaN(filaAnio)?null:filaAnio, actividad:act, categoria:impCategoria(eje,act), responsable:impTxt(fi,cResp),
+            frecuencia:IMP_FRECS.indexOf(frec)>=0?frec:"personalizada", prog:prog, ejec:ejec, notas:notas, programada:alguno });
+        }
+        return;
+      }
+      // ---- Acciones correctivas: Acción + evento ----
+      enc=impEncabezado(f,function(h){ return impCol(h,["accion"])>=0 && impCol(h,["id evento","evento"])>=0; });
+      if(enc){
+        var h2=enc.h, aId=impCol(h2,["id evento"]), aEv=impCol(h2,["evento"]), aAcc=impCol(h2,["accion"]),
+            aJer=impCol(h2,["jerarquia","tipo de control"]), aOri=impCol(h2,["origen"]), aResp=impCol(h2,["responsable"]),
+            aFc=impCol(h2,["fecha compromiso","fecha limite","plazo"]), aEst=impCol(h2,["estado"]), aFcie=impCol(h2,["fecha de cierre","fecha cierre"]),
+            aEvi=impCol(h2,["evidencia"]), aVer=impCol(h2,["verificacion"]), aObs=impCol(h2,["observaciones","notas"]);
+        if(aEv===aId) aEv=-1;
+        for(var r2=enc.fila+1;r2<f.length;r2++){
+          var fa=f[r2]||[], acc=impTxt(fa,aAcc); if(!acc) continue;
+          var est=impNorm(impTxt(fa,aEst)); if(est.indexOf("anulad")===0) continue;
+          var nt=[["Control",impTxt(fa,aJer)],["Origen",impTxt(fa,aOri)],["Evidencia",impTxt(fa,aEvi)],["Verificación de eficacia",impTxt(fa,aVer)]]
+            .filter(function(x){ return x[1]; }).map(function(x){ return x[0]+": "+x[1]; }).join(" · ");
+          var ob=impTxt(fa,aObs); if(ob) nt=nt?nt+"\n"+ob:ob;
+          res.acciones.push({ evento:impTxt(fa,aId)||impTxt(fa,aEv)||"Sin evento", eventoTxt:impTxt(fa,aEv), nombre:acc, responsable:impTxt(fa,aResp),
+            fechaCump:impFecha(fa[aFc]), fechaCierre:impFecha(fa[aFcie]),
+            estado:/^(cerrad|verificad|complet)/.test(est)?"Completada":(/^en proceso|^en curso/.test(est)?"En proceso":"Pendiente"), notas:nt });
+        }
+        return;
+      }
+      // ---- Eventos: ID + descripción (sólo para nombrar los proyectos) ----
+      enc=impEncabezado(f,function(h){ return h[0]==="id" && impCol(h,["descripcion"])>=0; });
+      if(enc){
+        var h3=enc.h, eDes=impCol(h3,["descripcion"]), ePla=impCol(h3,["planta","area"]), eLug=impCol(h3,["lugar"]),
+            eTip=impCol(h3,["tipo"]), eCon=impCol(h3,["consecuencia"]), eFe=impCol(h3,["fecha"]);
+        for(var r3=enc.fila+1;r3<f.length;r3++){
+          var fe=f[r3]||[], id=impTxt(fe,0), des=impTxt(fe,eDes); if(!id||!des) continue;
+          res.eventos[id]={ descripcion:des, planta:impTxt(fe,ePla), lugar:impTxt(fe,eLug), tipo:impTxt(fe,eTip), consecuencia:impTxt(fe,eCon), fecha:impFecha(fe[eFe]) };
+        }
+      }
+    });
+    res.plan.forEach(function(p){ if(!p.anio) p.anio=res.anio; });
+    return res;
+  }
+  // Aplica lo leído. Una actividad o un proyecto que ya existe con el mismo nombre se
+  // actualiza en vez de duplicarse, y nunca se borra lo ejecutado que ya estaba marcado.
+  function impAplicar(res){
+    var cuenta={ planNuevas:0, planAct:0, proyNuevos:0, proyAct:0, acciones:0 };
+    res.plan.forEach(function(p){
+      var ex=null;
+      state.plan.forEach(function(it){ if(it.anio===p.anio && impNorm(it.actividad)===impNorm(p.actividad)) ex=it; });
+      var mesISO=function(m){ return p.anio+"-"+("0"+(m+1)).slice(-2)+"-01"; };
+      if(ex){
+        ex.categoria=p.categoria; if(p.responsable) ex.responsable=p.responsable; ex.frecuencia=p.frecuencia;
+        if(p.programada) ex.prog=p.prog.slice();
+        if(p.notas) ex.notas=p.notas;
+        for(var m=0;m<12;m++) if(p.ejec[m] && !ex.ejec[m]) ex.ejec[m]=mesISO(m);
+        cuenta.planAct++;
+      } else {
+        var ej=VACIO12(""); for(var k=0;k<12;k++) if(p.ejec[k]) ej[k]=mesISO(k);
+        state.plan.push({ id:uid(), anio:p.anio, actividad:p.actividad, categoria:p.categoria, responsable:p.responsable,
+          frecuencia:p.frecuencia, prog:p.prog.slice(), ejec:ej, notas:p.notas });
+        cuenta.planNuevas++;
+      }
+    });
+    var grupos={}, orden=[];
+    res.acciones.forEach(function(a){ if(!grupos[a.evento]){ grupos[a.evento]=[]; orden.push(a.evento); } grupos[a.evento].push(a); });
+    orden.forEach(function(idEv){
+      var ev=res.eventos[idEv]||{}, acs=grupos[idEv];
+      var titulo=ev.descripcion||acs[0].eventoTxt||"";
+      var nombre=(idEv!=="Sin evento"?idEv+" · ":"")+(titulo||"Acciones correctivas");
+      var desc=[["Planta / área",ev.planta],["Lugar",ev.lugar],["Tipo",ev.tipo],["Consecuencia",ev.consecuencia],["Fecha del evento",ev.fecha]]
+        .filter(function(x){ return x[1]; }).map(function(x){ return x[0]+": "+x[1]; }).join(" · ");
+      var pr=null; state.proyectos.forEach(function(x){ if(impNorm(x.nombre)===impNorm(nombre)) pr=x; });
+      if(!pr){
+        pr={ id:uid(), nombre:nombre, descripcion:desc, responsable:"", sede:"Matriz", area:ev.planta||"",
+          programa:"Acciones correctivas de eventos", prioridad:"Alta", presupuesto:null, presupuestoNota:"",
+          fechaInicio:todayISO(), fechaFin:"", estado:"Planificado", etapas:[] };
+        state.proyectos.push(pr); cuenta.proyNuevos++;
+      } else { if(desc && !pr.descripcion) pr.descripcion=desc; cuenta.proyAct++; }
+      acs.forEach(function(a){
+        var et=null; (pr.etapas||[]).forEach(function(x){ if(impNorm(x.nombre)===impNorm(a.nombre)) et=x; });
+        var datos={ nombre:a.nombre, responsable:a.responsable, fechaCump:a.fechaCump, estado:a.estado,
+          fechaCierre:a.estado==="Completada"?(a.fechaCierre||todayISO()):"", notas:a.notas };
+        if(et){ for(var k in datos) if(datos[k]||k==="fechaCierre") et[k]=datos[k]; }
+        else { datos.id=uid(); datos.evidencias=[]; pr.etapas.push(datos); }
+        cuenta.acciones++;
+      });
+      var fechas=pr.etapas.map(function(x){ return x.fechaCump; }).filter(Boolean).sort();
+      if(fechas.length) pr.fechaFin=fechas[fechas.length-1];
+      var hechas=pr.etapas.filter(function(x){ return x.estado==="Completada"; }).length;
+      var mov=pr.etapas.some(function(x){ return x.estado!=="Pendiente"; });
+      if(pr.estado!=="Suspendido") pr.estado = (pr.etapas.length && hechas===pr.etapas.length) ? "Completado" : (mov ? "En ejecución" : "Planificado");
+    });
+    return cuenta;
+  }
+  async function impArchivo(file){
+    if(!file) return;
+    var hojas;
+    try{
+      if(/\.csv$/i.test(file.name) || /text\/csv/.test(file.type)) hojas=impLeerCSV(await file.text());
+      else if(/\.xlsx$/i.test(file.name)) hojas=await impLeerXlsx(await file.arrayBuffer());
+      else { alert("Elige un archivo .xlsx o .csv. Un .xls antiguo se puede guardar primero como .xlsx desde Excel."); return; }
+    }catch(e){ alert("No pude leer el archivo: "+(e&&e.message?e.message:e)); return; }
+    var res=impAnalizar(hojas, state.planAnio||new Date().getFullYear());
+    var nEv=Object.keys(res.acciones.reduce(function(o,a){ o[a.evento]=1; return o; },{})).length;
+    if(!res.plan.length && !res.acciones.length){
+      alert("No encontré qué importar. El plan necesita una hoja con la columna «Actividad» y los meses ENE a DIC; las acciones, una hoja con «Acción» e «ID evento».");
+      return;
+    }
+    var anios={}; res.plan.forEach(function(p){ anios[p.anio]=1; });
+    var msg="Se importará:\n";
+    if(res.plan.length) msg+="• "+res.plan.length+" actividades al plan anual "+Object.keys(anios).join(", ")+"\n";
+    if(res.acciones.length) msg+="• "+res.acciones.length+" acciones correctivas de "+nEv+" eventos, como proyectos del programa «Acciones correctivas de eventos»\n";
+    msg+="\nLo que ya exista con el mismo nombre se actualiza, sin duplicarse ni perder lo que ya marcaste como ejecutado. ¿Continuar?";
+    if(!confirm(msg)) return;
+    var c=impAplicar(res);
+    if(res.plan.length){ state.planAnio=res.plan[0].anio; savePlan(); renderPlan(); renderPlanMes(); }
+    if(res.acciones.length){ saveProyectos(); renderProyectos(); }
+    toast("Importado: "+(c.planNuevas+c.planAct)+" actividades y "+c.acciones+" acciones");
+    alert("Importación lista.\n\nPlan anual: "+c.planNuevas+" nuevas, "+c.planAct+" actualizadas."+
+      (res.acciones.length?"\nProyectos: "+c.proyNuevos+" nuevos, "+c.proyAct+" actualizados, con "+c.acciones+" acciones como etapas.":""));
   }
 
   // ================= ACCIDENTES =================
@@ -4345,6 +4649,9 @@
     el("plsaveBtn").addEventListener("click",savePlanForm);
     el("pldelBtn").addEventListener("click",delPlan);
     el("setPlanCSV").addEventListener("click",exportPlanCSV);
+    el("setPlanImportar").addEventListener("click",function(){ el("planImportFile").click(); });
+    el("plImportar").addEventListener("click",function(){ el("planImportFile").click(); });
+    el("planImportFile").addEventListener("change",function(e){ var f=e.target.files&&e.target.files[0]; e.target.value=""; impArchivo(f); });
     el("setPlanCopiar").addEventListener("click",function(){ copiarPlan(state.planAnio, state.planAnio+1); });
 
     // --- accidentes ---

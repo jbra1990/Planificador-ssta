@@ -28,6 +28,11 @@ Pages — ver más abajo)*
   cerrados, meta 90 %), avance anual, actividades atrasadas y cumplimiento de cada mes.
 - El Planner muestra el **plan del mes** para marcar lo ejecutado sin ir a la matriz.
 - Navegación por años, copia del plan al año siguiente y exportación a CSV para Excel.
+- **Importar desde Excel o CSV** (botón *Importar Excel* en Plan anual, o en Ajustes): carga
+  las actividades con sus meses (P programado, E ejecutado, N no ejecutado) y las acciones
+  correctivas, que quedan como proyectos del programa *Acciones correctivas de eventos*, un
+  proyecto por evento y una etapa por acción. El archivo se lee en el dispositivo y no se
+  sube a ningún lado; lo que ya existe con el mismo nombre se actualiza sin duplicarse.
 - La vista anterior del tablero por estatus sigue disponible en la misma pantalla.
 
 **Accidentes laborales**
