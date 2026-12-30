@@ -845,6 +845,118 @@
 
   .toast { position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translate(-50%, 14px); background: #0e1626; border: 1px solid var(--border-2); color: var(--ink); padding: 11px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 650; box-shadow: 0 12px 30px rgba(0,0,0,.4); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 60; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* =====================================================================
+     DISEÑO 2027 — capa de estilo final
+     Va al final para que sólo cambie la apariencia: misma estructura, mismos
+     botones y mismo funcionamiento. Más sobria y legible: menos brillo neón,
+     títulos en letra normal en vez de monoespaciada, superficies con más
+     contraste entre sí y estados de color más suaves para leer el texto.
+     Para volver al diseño anterior basta con borrar este bloque.
+     ===================================================================== */
+  :root {
+    --bg: #060E1C;
+    --bg-2: #0C1930;
+    --card: #12213B;
+    --card-2: #1A2C4B;
+    --card-solid: #12213B;
+    --border: rgba(150,180,230,.12);
+    --border-2: rgba(150,180,230,.22);
+    --sheen: inset 0 1px 0 rgba(255,255,255,.05);
+    --lift: 0 6px 20px rgba(2,8,20,.32);
+    --ink: #EEF3FB;
+    --ink-2: #C4CEE1;
+    --muted: #8D9BB5;
+    --glow: 0 6px 18px rgba(53,224,240,.22);
+    --r: 18px; --r-sm: 13px; --r-xs: 11px;
+  }
+  body::before {
+    background:
+      radial-gradient(1100px 600px at 85% -10%, rgba(78,126,244,.18), transparent 65%),
+      radial-gradient(800px 500px at -10% 10%, rgba(53,224,240,.08), transparent 60%),
+      linear-gradient(180deg, #081429 0%, #060E1C 55%, #050B17 100%);
+  }
+
+  /* Barra superior y menú */
+  .topbar { background: rgba(7,15,30,.86); border-bottom: 1px solid var(--border); box-shadow: 0 4px 18px rgba(2,8,20,.3); }
+  .topbar .tt { font-weight: 760; letter-spacing: .05em; text-shadow: none; }
+  .sidebar { background: linear-gradient(180deg, #11264A 0%, #0C1C38 55%, #08142A 100%); border-right: 1px solid var(--border); }
+  .sb-name { font-family: var(--sans); letter-spacing: .08em; font-weight: 800; }
+  .sb-logo { box-shadow: 0 6px 16px rgba(53,224,240,.22), inset 0 1px 0 rgba(255,255,255,.4); }
+  .snav { color: #A9BBD6; border-radius: 12px; padding: 11px 14px; }
+  .snav:hover { background: rgba(255,255,255,.06); }
+  .snav.active { background: rgba(53,224,240,.12); color: #fff; box-shadow: inset 3px 0 0 var(--cyan); }
+  .snav.active svg { color: var(--cyan); }
+  .sb-status { font-family: var(--sans); font-size: 11px; letter-spacing: 0; }
+  .sb-dot { box-shadow: none; }
+
+  /* Títulos: letra normal, más grandes y claros */
+  .screen-title { font-family: var(--sans); font-size: 20px; font-weight: 760; letter-spacing: -.01em; text-transform: none; margin: 4px 2px 14px; }
+  .screen-title::before { width: 5px; height: 22px; border-radius: 3px; box-shadow: none; }
+  .panel-h h3, .pd-etapas-h h3 { font-family: var(--sans); font-size: 15px; font-weight: 740; letter-spacing: 0; text-transform: none; }
+  .pcol-t, .proy-area-t { font-family: var(--sans); font-size: 12.5px; font-weight: 760; letter-spacing: .06em; }
+  .proy-resumen-h, .pl-grupo td { font-family: var(--sans); letter-spacing: .07em; }
+  .sub-eyebrow { letter-spacing: .1em; }
+
+  /* Indicadores: una franja de color arriba en vez del resplandor */
+  .kpi { padding: 14px 16px 12px; border-radius: var(--r); }
+  .kpi::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--kc, var(--blue)); opacity: .9; }
+  .kpi.accent { --kc: var(--cyan); background: linear-gradient(160deg, #1E4677 0%, #13325A 60%, #0F2848 100%); }
+  .kpi.proc { --kc: var(--st-proc); }
+  .kpi.late { --kc: var(--st-late); }
+  .kpi.done { --kc: var(--st-plan); }
+  .kpi .kl { letter-spacing: .06em; }
+  .kpi .kv { font-size: 26px; font-variant-numeric: tabular-nums; }
+  .kpi.done .kv { text-shadow: none; }
+  .kpi .livedot { box-shadow: none; }
+  @media (max-width: 620px) { .kpi .kv { font-size: 24px; } }
+
+  /* Tarjetas: mismo radio en todas, borde más visible y estados de color suaves */
+  .panel, .set-group, .proy-card, .acc-card, .acard, .mini { border-radius: var(--r); }
+  .pcol, .col { background: rgba(12,25,48,.72); border-radius: var(--r); }
+  .pcol-h::before { box-shadow: none; }
+  .pcard { border-radius: var(--r-sm); }
+  .pcard.crit-alta  { border-color: rgba(251,110,133,.30); background: linear-gradient(160deg, rgba(251,110,133,.14), rgba(251,110,133,.04)), var(--card); }
+  .pcard.crit-media { border-color: rgba(251,191,36,.28); background: linear-gradient(160deg, rgba(251,191,36,.12), rgba(251,191,36,.035)), var(--card); }
+  .pcard.crit-baja  { border-color: rgba(148,163,184,.24); background: linear-gradient(160deg, rgba(148,163,184,.10), rgba(148,163,184,.03)), var(--card); }
+  .acc-card.urgente { background: linear-gradient(160deg, rgba(251,191,36,.13), rgba(251,191,36,.04)), var(--card); border-color: rgba(251,191,36,.32); }
+  .acc-card.vencido { background: linear-gradient(160deg, rgba(251,110,133,.15), rgba(251,110,133,.05)), var(--card); border-color: rgba(251,110,133,.38); }
+  .proy-card.alerta { background: linear-gradient(160deg, rgba(251,110,133,.11), rgba(251,110,133,.03)), var(--card); border-color: rgba(251,110,133,.32); }
+  .acard::before { box-shadow: none; }
+  .ptag { background-color: rgba(3,10,22,.35); }
+  .pill .dot, .lg-item .sw, .lg-item2 .sw, .rag-dot.rag-rojo, .rag-dot.rag-ambar, .rag-dot.rag-verde { box-shadow: none; }
+  .proy-nom { font-size: 17px; letter-spacing: -.01em; }
+  .barra { height: 7px; background: rgba(255,255,255,.08); }
+  /* En computadora la tarjeta se eleva un poco al pasar el ratón */
+  @media (hover: hover) {
+    .pcard, .acard, .proy-card, .acc-card, .kcard { transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease; }
+    .pcard:hover, .proy-card:hover, .acc-card:hover, .kcard:hover { transform: translateY(-2px); box-shadow: var(--sheen), 0 12px 28px rgba(2,8,20,.42); }
+  }
+
+  /* Plan anual: encabezado de meses más legible y fila resaltada al pasar */
+  .pl-scroll { border-radius: var(--r); }
+  .pl-tabla thead th { background: rgba(255,255,255,.025); color: var(--ink-2); }
+  .pl-tabla thead th:first-child { background: var(--card); }
+  .pl-grupo td { color: var(--ink); }
+  @media (hover: hover) { .pl-tabla tbody tr:hover td:not(:first-child) { background-color: rgba(255,255,255,.03); } }
+  .pl-c { border-radius: 9px; }
+  .pl-c.p { color: #B5CAFF; }
+  .seg { border-radius: 12px; }
+  .seg button.on { background: rgba(53,224,240,.16); }
+
+  /* Botones y controles */
+  .btn { border-radius: var(--r-xs); }
+  .btn.primary { box-shadow: 0 6px 16px rgba(53,224,240,.22); }
+  .mini-btn { border-radius: 10px; padding: 8px 12px; }
+  .chip, .search { background: var(--card); border-color: var(--border-2); }
+  .fab { border-radius: 18px; box-shadow: 0 10px 26px rgba(53,224,240,.28); }
+  .navbtn.active svg { filter: none; }
+
+  /* Formularios */
+  .sheet { background: rgba(12,23,43,.97); border-radius: 22px 22px 0 0; }
+  .field label { letter-spacing: .04em; }
+  .field input, .field select, .field textarea { background: rgba(255,255,255,.045); border-radius: 12px; }
+  .toast { border-radius: 14px; box-shadow: 0 10px 30px rgba(2,8,20,.5); }
 </style>
 </head>
 <body>
