@@ -1334,6 +1334,11 @@
           <span class="st"><span class="t">Importar plan desde Excel o CSV</span><span class="d">Actividades por mes y acciones correctivas; se lee en este dispositivo, sin subir el archivo</span></span>
           <span class="chev">›</span>
         </button>
+        <button class="set-row" id="setPlanEnlace" style="width:100%;text-align:left">
+          <span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span>
+          <span class="st"><span class="t">Importar plan desde un enlace</span><span class="d">Pega el enlace de importación que te enviaron; se lee en este dispositivo</span></span>
+          <span class="chev">›</span>
+        </button>
         <button class="set-row" id="setPlanCopiar" style="width:100%;text-align:left">
           <span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></span>
           <span class="st"><span class="t">Copiar el plan al año siguiente</span><span class="d">Repite las actividades y sus meses programados, sin lo ejecutado</span></span>
@@ -2951,6 +2956,9 @@
       else { alert("Elige un archivo .xlsx o .csv. Un .xls antiguo se puede guardar primero como .xlsx desde Excel."); return; }
     }catch(e){ alert("No pude leer el archivo: "+(e&&e.message?e.message:e)); return; }
     var res=impAnalizar(hojas, state.planAnio||new Date().getFullYear());
+    impConfirmarAplicar(res);
+  }
+  function impConfirmarAplicar(res){
     var nEv=Object.keys(res.acciones.reduce(function(o,a){ o[a.evento]=1; return o; },{})).length;
     if(!res.plan.length && !res.acciones.length){
       alert("No encontré qué importar. El plan necesita una hoja con la columna «Actividad» y los meses ENE a DIC; las acciones, una hoja con «Acción» e «ID evento».");
@@ -2968,6 +2976,45 @@
     toast("Importado: "+(c.planNuevas+c.planAct)+" actividades y "+c.acciones+" acciones");
     alert("Importación lista.\n\nPlan anual: "+c.planNuevas+" nuevas, "+c.planAct+" actualizadas."+
       (res.acciones.length?"\nProyectos: "+c.proyNuevos+" nuevos, "+c.proyAct+" actualizados, con "+c.acciones+" acciones como etapas.":""));
+  }
+  // Importar desde un enlace: los datos viajan después del # (comprimidos), una parte de la
+  // dirección que el navegador nunca envía al servidor, así que no quedan en el sitio público.
+  // Sirve tocando el enlace (abre Safari) o pegándolo en Ajustes, para la app de la pantalla de inicio.
+  function impLimpiarRes(r){
+    var S=function(v){ return v==null?"":String(v).slice(0,2000); };
+    var B12=function(a){ var o=[]; for(var i=0;i<12;i++) o.push(!!(Array.isArray(a)&&a[i])); return o; };
+    var F=function(v){ return /^\d{4}-\d{2}-\d{2}$/.test(String(v||""))?String(v):""; };
+    var out={ anio:+r.anio||new Date().getFullYear(), plan:[], eventos:{}, acciones:[] };
+    (Array.isArray(r.plan)?r.plan:[]).forEach(function(p){
+      if(!p||!S(p.actividad).trim()) return;
+      out.plan.push({ anio:+p.anio||out.anio, actividad:S(p.actividad).trim(), categoria:planCat(S(p.categoria)).name,
+        responsable:S(p.responsable), frecuencia:IMP_FRECS.indexOf(p.frecuencia)>=0?p.frecuencia:"personalizada",
+        prog:B12(p.prog), ejec:B12(p.ejec), notas:S(p.notas), programada:B12(p.prog).some(Boolean) });
+    });
+    var ev=r.eventos&&typeof r.eventos==="object"?r.eventos:{};
+    Object.keys(ev).forEach(function(k){ var e=ev[k]||{}; out.eventos[S(k)]={ descripcion:S(e.descripcion), planta:S(e.planta), lugar:S(e.lugar), tipo:S(e.tipo), consecuencia:S(e.consecuencia), fecha:F(e.fecha) }; });
+    (Array.isArray(r.acciones)?r.acciones:[]).forEach(function(a){
+      if(!a||!S(a.nombre).trim()) return;
+      out.acciones.push({ evento:S(a.evento)||"Sin evento", eventoTxt:S(a.eventoTxt), nombre:S(a.nombre).trim(), responsable:S(a.responsable),
+        fechaCump:F(a.fechaCump), fechaCierre:F(a.fechaCierre), estado:["Pendiente","En proceso","Completada"].indexOf(a.estado)>=0?a.estado:"Pendiente", notas:S(a.notas) });
+    });
+    return out;
+  }
+  async function impDesdeTexto(txt){
+    var k=String(txt||"").indexOf("#importar=");
+    if(k<0){ alert("Ese texto no es un enlace de importación del planificador."); return; }
+    try{
+      var b64=String(txt).slice(k+10).trim().replace(/-/g,"+").replace(/_/g,"/"); while(b64.length%4) b64+="=";
+      var bin=atob(b64), u=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+      if(typeof DecompressionStream==="undefined") throw new Error("este navegador no puede abrir el enlace; usa Importar Excel");
+      var st=new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"));
+      impConfirmarAplicar(impLimpiarRes(JSON.parse(await new Response(st).text())));
+    }catch(e){ alert("No pude cargar el plan del enlace: "+(e&&e.message?e.message:e)); }
+  }
+  function impDesdeEnlace(){
+    var h=location.hash||""; if(h.indexOf("#importar=")!==0) return;
+    try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
+    setTimeout(function(){ impDesdeTexto(h); }, 300);
   }
 
   // ================= ACCIDENTES =================
@@ -4762,6 +4809,7 @@
     el("pldelBtn").addEventListener("click",delPlan);
     el("setPlanCSV").addEventListener("click",exportPlanCSV);
     el("setPlanImportar").addEventListener("click",function(){ el("planImportFile").click(); });
+    el("setPlanEnlace").addEventListener("click",function(){ var v=prompt("Pega aquí el enlace de importación del plan:"); if(v) impDesdeTexto(v); });
     el("plImportar").addEventListener("click",function(){ el("planImportFile").click(); });
     el("planImportFile").addEventListener("change",function(e){ var f=e.target.files&&e.target.files[0]; e.target.value=""; impArchivo(f); });
     el("setPlanCopiar").addEventListener("click",function(){ copiarPlan(state.planAnio, state.planAnio+1); });
@@ -4882,6 +4930,7 @@
   llenarSelectsProyecto(); llenarSelectsPlan();
   bind(); bindGestos(); updateSetFeriadosSub(); render(); setTab("planner");
   renderSyncUI(); startSyncLoop(); if(syncOn()) syncNow(true);
+  impDesdeEnlace();
 
   // Uso sin conexión (solo cuando la app se sirve desde un sitio propio, p. ej. GitHub Pages).
   // Si el archivo sw.js no existe, el registro falla en silencio y la app sigue funcionando igual.
