@@ -3663,6 +3663,54 @@
     if(cambio){ try{ localStorage.setItem(PROY_KEY, JSON.stringify(state.proyectos)); }catch(e){ avisarEspacio(e); } }
   }
 
+  // Actividades del Planner que se añaden solas, con el mismo criterio que los proyectos
+  // de arriba (id fijo, fecha de edición fija, una vez por dispositivo). La fecha de
+  // cumplimiento es el plazo; la hora y el contexto van en las notas.
+  function actSemilla(id, actividad, tipo, prioridad, cumplimiento, solicitante, notas, pasos){
+    return { id:id, actividad:actividad, tipo:tipo, estatus:'Planificada', prioridad:prioridad, responsable:'Jairo',
+      fecha:'2027-01-02', cierre:'', cumplimiento:cumplimiento||'', involucrados:solicitante?'Solicita: '+solicitante:'',
+      notas:notas||'', completadaEl:'',
+      subtareas:(pasos||[]).map(function(t,i){ return { id:id+'-s'+(i+1), t:t, done:false }; }) };
+  }
+  var T_EPP='Equipos de protección personal (EPP)', T_COMPRAS='Presupuesto y gestión de compras',
+      T_ACC='Investigación de accidentes', T_RIESGOS='Evaluación de riesgos y acciones', T_OTRO='Otro';
+  var SEMILLAS_ACT_AUTO=[
+    { marca:'sst_semilla_acciones_ene2027_v1', ts:Date.UTC(2027,0,2), actividades:[
+      actSemilla('ene27-01','Cita IESS Patricio Rivera, Riesgos del Trabajo Portoviejo',T_ACC,'Alta','2027-01-05','Jairo','Martes 5 de enero: salida 7:00, cita 8:00.\nChoca con el espacio provisional de Ana Pazmiño.'),
+      actSemilla('ene27-02','Entregar EPP a Emilia Mendoza (nueva HRBP B2C e I+D)',T_EPP,'Alta','2027-01-06','Victoria Morocho','Miércoles 6 de enero, 8:00.'),
+      actSemilla('ene27-03','Reunión control de medicamentos (Teams)',T_OTRO,'Media','2027-01-06','Gabriela López','Miércoles 6 de enero, 9:30, por Teams.'),
+      actSemilla('ene27-04','Project Charter líneas de vida y cabinas Viola 2 y 3',T_RIESGOS,'Alta','2027-01-06','Andrés Rivera','Miércoles 6 de enero, 16:00.\nRelacionado con los proyectos Cabina Viola 2 y 3 (tarea «Completar project charter») y el programa Líneas de vida.'),
+      actSemilla('ene27-05','Alineación semanal SSTA',T_OTRO,'Media','2027-01-25','Gabriela López','Todos los lunes de enero a las 14:30. Marca cada semana en las subactividades.',
+        ['Lunes 4 de enero, 14:30','Lunes 11 de enero, 14:30','Lunes 18 de enero, 14:30','Lunes 25 de enero, 14:30']),
+      actSemilla('ene27-06','Confirmar EPP de David Meneses (vuelve a Refinería)',T_EPP,'Baja','2027-01-04','Claudia Cevallos','Lunes 4 de enero.'),
+      actSemilla('ene27-07','Revisar encuesta cliente interno SSTA 2026',T_OTRO,'Media','2027-01-12','Freddy Cañar','Martes 12 de enero, 9:00.'),
+      actSemilla('ene27-08','Plan de acción de la encuesta',T_OTRO,'Alta','2027-01-22','Gabriela López','Plazo aproximado: hasta el viernes 22 de enero.'),
+      actSemilla('ene27-09','Botas agencia Santo Domingo (7 pares t41, 1 par t35)',T_EPP,'Alta','','Mayra Villacreses','7 pares talla 41 y 1 par talla 35.'),
+      actSemilla('ene27-10','Impermeables (10) y botas de caucho (7 pares) para tratamiento de aguas',T_EPP,'Alta','','Lida Valle','10 impermeables y 7 pares de botas de caucho.'),
+      actSemilla('ene27-11','Botas talla 45 Freddy Marcillo (I+D HCP)',T_EPP,'Media','','Angie Cevallos',''),
+      actSemilla('ene27-12','Cerrar ticket CCTV cilindro GLP',T_ACC,'Media','','Jairo','Falta el análisis de causa de Joseph Tuarez.'),
+      actSemilla('ene27-13','Comprobantes de retención Incinerox',T_COMPRAS,'Media','','Mikaela Martínez','Facturas del 9 y 10 de diciembre, y FT 82546.'),
+      actSemilla('ene27-14','Evaluar muestras de calzado 2027 (Bompel y Bracol)',T_EPP,'Media','','Jesenia Molina',''),
+      actSemilla('ene27-15','Responder sobre matriz de concentrado de accidentes',T_ACC,'Media','','María Santos',''),
+      actSemilla('ene27-16','Coordinar simulacro integrado envasado de aceites (parte de seguridad)',T_OTRO,'Media','','Christian Guano',''),
+      actSemilla('ene27-17','Extracción SAP MB51 refrigerantes',T_OTRO,'Baja','','aviso automático','Las credenciales fueron rechazadas.')
+    ] }
+  ];
+  function sembrarActividades(){
+    var norm=function(s){ return String(s||'').trim().toLowerCase(); }, cambio=false;
+    SEMILLAS_ACT_AUTO.forEach(function(s){
+      try{ if(localStorage.getItem(s.marca)) return; }catch(e){ return; }
+      s.actividades.forEach(function(a){
+        if(state.tombs[a.id]) return;
+        if(state.items.some(function(x){ return x.id===a.id || norm(x.actividad)===norm(a.actividad); })) return;
+        var copia=JSON.parse(JSON.stringify(a)); copia.updatedAt=s.ts;
+        state.items.push(copia); snapItems[copia.id]=snapOf(copia); cambio=true;
+      });
+      try{ localStorage.setItem(s.marca, String(Date.now())); }catch(e){}
+    });
+    if(cambio){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state.items)); }catch(e){} }
+  }
+
   function loadProyectos(){
     try{ state.proyectos=JSON.parse(localStorage.getItem(PROY_KEY))||[]; }catch(e){ state.proyectos=[]; }
     if(!state.proyectos) state.proyectos=[];
@@ -4926,7 +4974,7 @@
     bindAccSwipe();
   }
 
-  initSelects(); loadFeriadosExtra(); loadTombs(); load(); loadAcc(); loadProyectos(); sembrarAutomatico(); loadPlan(); loadSyncCfg();
+  initSelects(); loadFeriadosExtra(); loadTombs(); load(); loadAcc(); loadProyectos(); sembrarAutomatico(); sembrarActividades(); loadPlan(); loadSyncCfg();
   llenarSelectsProyecto(); llenarSelectsPlan();
   bind(); bindGestos(); updateSetFeriadosSub(); render(); setTab("planner");
   renderSyncUI(); startSyncLoop(); if(syncOn()) syncNow(true);
